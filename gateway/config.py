@@ -1,7 +1,6 @@
 """Cau hinh IoT Gateway: doc tu gateway/.env (khong commit) + tham so dong lenh.
 
 Thu tu uu tien: tham so dong lenh > bien moi truong he thong > file .env > gia tri mac dinh.
-Tuyet doi khong ghi Access Token CoreIOT vao ma nguon.
 """
 
 from __future__ import annotations

@@ -1,252 +1,614 @@
 <!DOCTYPE html>
-<html lang="vi">
+<html lang="vi" data-theme="dark">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Smart Room – Gateway Local Dashboard</title>
-<!-- Khong dung CDN: trang van hoat dong khi ngat Internet (T10) -->
 <style>
   :root {
-    --bg: #0f172a; --card: #1e293b; --inner: #0b1222; --text: #f1f5f9; --muted: #94a3b8;
-    --line: #334155; --blue: #38bdf8; --green: #22c55e; --red: #ef4444; --amber: #f59e0b;
-    --temp: #f97316; --humi: #38bdf8;
+    --bg: #0b1120; --bg2: #0f172a; --card: #131c31; --card2: #18233c; --line: #24324d; --line2: #1c2944;
+    --text: #e8eef9; --muted: #8a9bb8; --dim: #5d6f8f;
+    --accent: #38bdf8; --accent2: #818cf8; --green: #22c55e; --red: #f43f5e; --amber: #f59e0b;
+    --temp: #fb923c; --humi: #38bdf8; --led: rgba(56,189,248,.13);
+    --shadow: 0 10px 30px rgba(0,0,0,.35);
+  }
+  [data-theme="light"] {
+    --bg: #eef2f8; --bg2: #e9eef6; --card: #ffffff; --card2: #f7f9fc; --line: #dde5f0; --line2: #e8eef6;
+    --text: #0f1b2d; --muted: #5b6b85; --dim: #94a3b8; --led: rgba(14,165,233,.12);
+    --shadow: 0 8px 24px rgba(15,27,45,.08);
   }
   * { box-sizing: border-box; }
-  body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--text); }
-  header { padding: 18px 24px; border-bottom: 1px solid var(--line); display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; }
-  h1 { font-size: 1.15rem; margin: 0; }
-  h1 small { color: var(--muted); font-weight: 400; margin-left: 6px; }
-  .pills { display: flex; gap: 8px; flex-wrap: wrap; }
-  .pill { display: inline-flex; align-items: center; gap: 6px; padding: 5px 11px; border-radius: 999px; background: var(--card); font-size: .8rem; color: var(--muted); border: 1px solid var(--line); }
-  .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--red); }
-  .dot.on { background: var(--green); box-shadow: 0 0 6px var(--green); }
-  .dot.off-na { background: #64748b; }
-  main { max-width: 1100px; margin: 0 auto; padding: 20px; display: grid; gap: 16px; grid-template-columns: repeat(12, 1fr); }
-  .card { background: var(--card); border-radius: 14px; padding: 18px; border: 1px solid var(--line); }
-  .c4 { grid-column: span 4; } .c8 { grid-column: span 8; } .c12 { grid-column: span 12; } .c6 { grid-column: span 6; }
-  @media (max-width: 860px) { .c4, .c8, .c6 { grid-column: span 12; } }
-  .label { font-size: .78rem; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
-  .big { font-size: 2.4rem; font-weight: 700; margin-top: 6px; font-variant-numeric: tabular-nums; }
-  .big .unit { font-size: 1.1rem; color: var(--muted); font-weight: 500; margin-left: 4px; }
-  .sub { font-size: .8rem; color: var(--muted); margin-top: 6px; }
-  .cool-state { font-size: 1.5rem; font-weight: 700; margin: 6px 0 14px; }
-  .cool-state.on { color: var(--blue); } .cool-state.off { color: var(--muted); }
-  .btns { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-  button { padding: 13px; border: none; border-radius: 10px; font-size: .95rem; font-weight: 600; cursor: pointer; transition: opacity .15s, transform .05s; }
-  button:active { transform: scale(.98); }
-  button:disabled { opacity: .45; cursor: not-allowed; }
-  .b-on { background: var(--green); color: #052e16; }
-  .b-off { background: var(--red); color: #fff; }
-  .msg { min-height: 1.2em; font-size: .8rem; margin-top: 10px; color: var(--muted); }
-  .msg.err { color: var(--red); } .msg.ok { color: var(--green); }
-  svg { width: 100%; height: 220px; display: block; }
-  .legend { display: flex; gap: 16px; font-size: .8rem; color: var(--muted); margin-bottom: 6px; }
-  .legend i { display: inline-block; width: 12px; height: 3px; border-radius: 2px; margin-right: 5px; vertical-align: middle; }
-  table { width: 100%; border-collapse: collapse; font-size: .85rem; }
-  td { padding: 6px 0; border-bottom: 1px solid var(--line); }
-  td:last-child { text-align: right; font-variant-numeric: tabular-nums; }
-  .events { list-style: none; margin: 0; padding: 0; max-height: 230px; overflow-y: auto; font-size: .8rem; }
-  .events li { padding: 6px 0; border-bottom: 1px solid var(--line); display: flex; gap: 10px; }
-  .events time { color: var(--muted); flex: none; font-variant-numeric: tabular-nums; }
-  .events .src { color: var(--blue); flex: none; min-width: 74px; }
-  .banner { grid-column: span 12; background: #451a03; color: #fde68a; border: 1px solid #92400e; border-radius: 10px; padding: 10px 14px; font-size: .85rem; display: none; }
+  html, body { margin: 0; }
+  body {
+    font-family: "Segoe UI", system-ui, -apple-system, Roboto, sans-serif; color: var(--text);
+    background: radial-gradient(1200px 500px at 10% -10%, rgba(56,189,248,.10), transparent 60%),
+                radial-gradient(900px 500px at 100% 0%, rgba(129,140,248,.10), transparent 60%), var(--bg);
+    background-attachment: fixed; min-height: 100vh; transition: background .3s, color .3s;
+  }
+  .num { font-variant-numeric: tabular-nums; }
+
+  /* ---------- Header ---------- */
+  header { position: sticky; top: 0; z-index: 10; backdrop-filter: blur(10px); background: color-mix(in srgb, var(--bg) 82%, transparent);
+           border-bottom: 1px solid var(--line); }
+  .hbar { max-width: 1240px; margin: 0 auto; padding: 14px 22px; display: flex; align-items: center; gap: 16px; }
+  .logo { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; flex: none;
+          background: linear-gradient(135deg, var(--accent), var(--accent2)); box-shadow: 0 6px 18px rgba(56,189,248,.35); }
+  .brand h1 { font-size: 1.1rem; margin: 0; letter-spacing: .2px; }
+  .brand p { margin: 2px 0 0; font-size: .78rem; color: var(--muted); }
+  .spacer { flex: 1; }
+  .clock { text-align: right; }
+  .clock b { font-size: 1.05rem; display: block; }
+  .clock span { font-size: .74rem; color: var(--muted); }
+  .icon-btn { width: 38px; height: 38px; border-radius: 10px; border: 1px solid var(--line); background: var(--card);
+              color: var(--text); display: grid; place-items: center; cursor: pointer; }
+  .icon-btn:hover { border-color: var(--accent); }
+  @media (max-width: 640px) { .clock, .brand p { display: none; } }
+
+  main { max-width: 1240px; margin: 0 auto; padding: 20px 22px 40px; display: grid; gap: 18px; grid-template-columns: repeat(12, 1fr); }
+  .card { background: linear-gradient(180deg, var(--card), var(--card2)); border: 1px solid var(--line); border-radius: 18px;
+          padding: 20px; box-shadow: var(--shadow); position: relative; overflow: hidden; min-width: 0; }
+  .s12 { grid-column: span 12; } .s8 { grid-column: span 8; } .s4 { grid-column: span 4; }
+  @media (max-width: 1000px) { .s8, .s4 { grid-column: span 12; } }
+  .ctitle { display: flex; align-items: center; gap: 8px; font-size: .78rem; font-weight: 600; letter-spacing: .08em;
+            text-transform: uppercase; color: var(--muted); margin-bottom: 14px; }
+  .ctitle svg { color: var(--accent); flex: none; }
+  .ctitle .right { margin-left: auto; text-transform: none; letter-spacing: 0; font-weight: 500; }
+
+  /* ---------- Banner ---------- */
+  .banner { grid-column: span 12; display: none; align-items: center; gap: 10px; padding: 12px 16px; border-radius: 14px;
+            background: rgba(245,158,11,.12); border: 1px solid rgba(245,158,11,.35); color: #fbbf24; font-size: .88rem; }
+  [data-theme="light"] .banner { color: #b45309; }
+  .banner.err { background: rgba(244,63,94,.12); border-color: rgba(244,63,94,.4); color: #fb7185; }
+  [data-theme="light"] .banner.err { color: #be123c; }
+  .banner svg { flex: none; }
+
+  /* ---------- So do ket noi ---------- */
+  .topo { display: grid; grid-template-columns: 1fr 64px 1fr 64px 1fr 64px 1fr; align-items: center; }
+  .tnode { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 14px; background: var(--bg2);
+           border: 1px solid var(--line); min-width: 0; transition: border-color .3s; }
+  .tnode.off { border-color: rgba(244,63,94,.45); }
+  .tnode > div:last-child { min-width: 0; }
+  .tico { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; flex: none;
+          background: rgba(56,189,248,.12); color: var(--accent); }
+  .tnode.off .tico { background: rgba(244,63,94,.12); color: var(--red); }
+  .tnode.na .tico { background: rgba(148,163,184,.12); color: var(--dim); }
+  .tname { font-weight: 600; font-size: .9rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tsub { font-size: .74rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .badge { display: inline-flex; align-items: center; gap: 5px; font-size: .7rem; font-weight: 600; padding: 2px 8px; border-radius: 99px;
+           background: rgba(34,197,94,.14); color: var(--green); margin-top: 4px; }
+  .badge::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; animation: pulse 1.6s infinite; }
+  .off .badge { background: rgba(244,63,94,.14); color: var(--red); }
+  .off .badge::before, .na .badge::before { animation: none; }
+  .na .badge { background: rgba(148,163,184,.14); color: var(--dim); }
+  @keyframes pulse { 0%,100% { opacity: 1 } 50% { opacity: .3 } }
+  .tlink { height: 44px; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+  .tlink svg { width: 100%; height: 10px; }
+  .tlink line { stroke: var(--green); stroke-width: 2.5; stroke-dasharray: 6 6; animation: flow 1s linear infinite; }
+  .tlink.off line { stroke: var(--red); animation: none; opacity: .6; }
+  .tlink span { font-size: .64rem; color: var(--muted); margin-top: 4px; white-space: nowrap; }
+  @keyframes flow { to { stroke-dashoffset: -12; } }
+  @media (max-width: 1000px) {
+    .topo { grid-template-columns: 1fr; gap: 4px; }
+    .tlink { height: 34px; flex-direction: row; gap: 8px; } .tlink svg { width: 10px; height: 26px; }
+    .tlink svg line { transform: rotate(90deg); transform-origin: 5px 5px; }
+  }
+
+  /* ---------- Dong ho tron ---------- */
+  .gauge { display: flex; flex-direction: column; align-items: center; }
+  .gauge svg { width: 100%; max-width: 270px; overflow: visible; }
+  .gval { font-size: 2.6rem; font-weight: 700; margin-top: -88px; line-height: 1; transition: color .3s; }
+  .gval small { font-size: 1rem; color: var(--muted); font-weight: 500; margin-left: 2px; }
+  .gfoot { display: flex; justify-content: space-between; width: 100%; margin-top: 16px; padding-top: 12px; border-top: 1px dashed var(--line);
+           font-size: .78rem; color: var(--muted); }
+  .gfoot b { color: var(--text); font-weight: 600; }
+  .chip { display: inline-block; padding: 3px 10px; border-radius: 99px; font-size: .72rem; font-weight: 600; margin-top: 26px; }
+  .chip.ok { background: rgba(34,197,94,.14); color: var(--green); }
+  .chip.warn { background: rgba(245,158,11,.15); color: var(--amber); }
+  .chip.hot { background: rgba(244,63,94,.15); color: var(--red); }
+  .chip.na { background: rgba(148,163,184,.14); color: var(--dim); }
+
+  /* ---------- Dieu khien lam mat ---------- */
+  .cool { display: flex; flex-direction: column; height: calc(100% - 30px); }
+  .coolhead { display: flex; align-items: center; gap: 16px; }
+  .fan { width: 84px; height: 84px; border-radius: 50%; display: grid; place-items: center; flex: none;
+         background: var(--bg2); border: 1px solid var(--line); color: var(--dim); transition: all .4s; }
+  .fan.on { background: radial-gradient(circle, rgba(56,189,248,.25), rgba(56,189,248,.05)); border-color: rgba(56,189,248,.5);
+            color: var(--accent); box-shadow: 0 0 28px rgba(56,189,248,.35); }
+  .fan.on svg { animation: spin 1.1s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .cstate { font-size: 1.7rem; font-weight: 800; letter-spacing: .5px; }
+  .cstate.on { color: var(--accent); } .cstate.off { color: var(--muted); }
+  .csub { font-size: .78rem; color: var(--muted); margin-top: 4px; }
+  .seg { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 20px; }
+  .seg button { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 14px; border-radius: 12px; cursor: pointer;
+                font-size: .95rem; font-weight: 700; border: 1px solid var(--line); background: var(--bg2); color: var(--text);
+                transition: transform .06s, background .2s, border-color .2s, box-shadow .2s; font-family: inherit; }
+  .seg button:hover:not(:disabled) { border-color: var(--accent); }
+  .seg button:active:not(:disabled) { transform: scale(.97); }
+  .seg button:disabled { opacity: .45; cursor: not-allowed; }
+  .seg .bon.active { background: linear-gradient(135deg, #0ea5e9, #6366f1); border-color: transparent; color: #fff; box-shadow: 0 8px 20px rgba(14,165,233,.35); }
+  .seg .boff.active { background: linear-gradient(135deg, #64748b, #475569); border-color: transparent; color: #fff; }
+  .spinner { width: 14px; height: 14px; border: 2px solid rgba(127,127,127,.35); border-top-color: currentColor; border-radius: 50%; animation: spin .7s linear infinite; display: none; }
+  .busy .spinner { display: inline-block; }
+  .kv { margin-top: auto; padding-top: 18px; display: grid; gap: 9px; font-size: .8rem; }
+  .kv div { display: flex; justify-content: space-between; gap: 10px; color: var(--muted); }
+  .kv b { color: var(--text); font-weight: 600; text-align: right; }
+
+  /* ---------- Bieu do ---------- */
+  .tabs { display: inline-flex; background: var(--bg2); border: 1px solid var(--line); border-radius: 10px; padding: 3px; }
+  .tabs button { border: 0; background: transparent; color: var(--muted); font-size: .75rem; font-weight: 600; padding: 5px 10px; border-radius: 7px; cursor: pointer; font-family: inherit; }
+  .tabs button.active { background: var(--card); color: var(--text); box-shadow: 0 1px 4px rgba(0,0,0,.2); }
+  .legend { display: flex; gap: 16px; flex-wrap: wrap; font-size: .76rem; color: var(--muted); margin-bottom: 8px; }
+  .legend i { display: inline-block; width: 14px; height: 4px; border-radius: 3px; margin-right: 6px; vertical-align: middle; }
+  .chartwrap { position: relative; }
+  #chart { width: 100%; height: 290px; display: block; cursor: crosshair; }
+  .tip { position: absolute; pointer-events: none; background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px;
+         font-size: .76rem; box-shadow: var(--shadow); display: none; min-width: 140px; z-index: 2; }
+  .tip b { display: block; margin-bottom: 4px; color: var(--muted); font-weight: 600; }
+  .tip div { display: flex; justify-content: space-between; gap: 12px; }
+
+  /* ---------- Thong ke ---------- */
+  .kpis { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .kpi { background: var(--bg2); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; }
+  .kpi .l { font-size: .72rem; color: var(--muted); }
+  .kpi .v { font-size: 1.35rem; font-weight: 700; margin-top: 4px; }
+  .kpi .v small { font-size: .75rem; color: var(--muted); font-weight: 500; }
+  .bar { height: 6px; border-radius: 99px; background: var(--line); margin-top: 8px; overflow: hidden; }
+  .bar i { display: block; height: 100%; width: 0; background: var(--green); border-radius: 99px; transition: width .4s; }
+
+  /* ---------- Nhat ky ---------- */
+  .events { list-style: none; margin: 0; padding: 0; max-height: 300px; overflow-y: auto; }
+  .events li { display: grid; grid-template-columns: 76px 30px 110px 1fr; gap: 10px; align-items: center; padding: 9px 4px; border-bottom: 1px solid var(--line2); font-size: .84rem; }
+  .events li:last-child { border-bottom: 0; }
+  .events time { color: var(--muted); font-size: .78rem; }
+  .eico { width: 26px; height: 26px; border-radius: 8px; display: grid; place-items: center; }
+  .esrc { font-weight: 600; font-size: .78rem; }
+  .events li.empty { display: block; color: var(--muted); text-align: center; padding: 20px; }
+  @media (max-width: 700px) { .events li { grid-template-columns: 64px 26px 1fr; } .esrc { display: none; } }
+
+  /* ---------- Toast ---------- */
+  .toasts { position: fixed; right: 20px; bottom: 20px; display: grid; gap: 10px; z-index: 50; }
+  .toast { min-width: 260px; max-width: 360px; padding: 12px 14px; border-radius: 12px; background: var(--card); border: 1px solid var(--line);
+           border-left: 4px solid var(--green); box-shadow: var(--shadow); font-size: .85rem; animation: tin .25s ease-out; }
+  .toast.err { border-left-color: var(--red); }
+  .toast b { display: block; margin-bottom: 2px; }
+  .toast span { color: var(--muted); font-size: .78rem; }
+  @keyframes tin { from { transform: translateY(10px); opacity: 0; } }
+  footer { grid-column: span 12; text-align: center; color: var(--dim); font-size: .74rem; }
 </style>
 </head>
 <body>
+
+<!-- Bo icon SVG noi tuyen, dung lai bang <use href="#..."> -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-thermo" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M14 14.76V3.5a2.5 2.5 0 0 0-5 0v11.26a4.5 4.5 0 1 0 5 0z"/></symbol>
+  <symbol id="i-drop" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M12 2.7s-6 6.4-6 11a6 6 0 0 0 12 0c0-4.6-6-11-6-11z"/></symbol>
+  <symbol id="i-fan" viewBox="0 0 24 24"><g fill="currentColor"><circle cx="12" cy="12" r="2.2"/><path d="M12 9.8c-.6-3.3.3-6.6 3-7.3 2.6-.7 4 2.2 2.4 4.4-1.2 1.6-3.1 2.4-5.4 2.9z"/><path d="M14.2 12c3.3-.6 6.6.3 7.3 3 .7 2.6-2.2 4-4.4 2.4-1.6-1.2-2.4-3.1-2.9-5.4z"/><path d="M12 14.2c.6 3.3-.3 6.6-3 7.3-2.6.7-4-2.2-2.4-4.4 1.2-1.6 3.1-2.4 5.4-2.9z"/><path d="M9.8 12c-3.3.6-6.6-.3-7.3-3-.7-2.6 2.2-4 4.4-2.4 1.6 1.2 2.4 3.1 2.9 5.4z"/></g></symbol>
+  <symbol id="i-chip" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 2v3M15 2v3M9 19v3M15 19v3M2 9h3M2 15h3M19 9h3M19 15h3"/></g></symbol>
+  <symbol id="i-laptop" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="4" y="4" width="16" height="11" rx="2"/><path d="M2 19h20"/></g></symbol>
+  <symbol id="i-cloud" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M7 18a5 5 0 0 1-.6-9.96A6 6 0 0 1 18 9a4.5 4.5 0 0 1-.5 9z"/></symbol>
+  <symbol id="i-sensor" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="2"/><path d="M8.5 8.5a5 5 0 0 0 0 7M15.5 8.5a5 5 0 0 1 0 7M5.6 5.6a9 9 0 0 0 0 12.8M18.4 5.6a9 9 0 0 1 0 12.8"/></g></symbol>
+  <symbol id="i-chart" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M3 3v18h18M7 14l4-4 3 3 5-6"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></symbol>
+  <symbol id="i-stats" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></symbol>
+  <symbol id="i-power" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" d="M12 3v8M6.3 7.3a8 8 0 1 0 11.4 0"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></g></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></symbol>
+  <symbol id="i-net" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12.5a10 10 0 0 1 14 0M8.5 16a5 5 0 0 1 7 0"/><circle cx="12" cy="19.5" r=".6" fill="currentColor"/></g></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3 2 20h20z" stroke-linejoin="round"/><path d="M12 10v4M12 17h.01"/></g></symbol>
+</svg>
+
 <header>
-  <h1>Smart Room IoT <small>Gateway Local Dashboard (T10)</small></h1>
-  <div class="pills">
-    <span class="pill"><span class="dot" id="dotA"></span>Node A (cảm biến)</span>
-    <span class="pill"><span class="dot" id="dotB"></span>Node B (USB <span id="port">-</span>)</span>
-    <span class="pill"><span class="dot" id="dotC"></span>CoreIOT <span id="cloudTxt"></span></span>
-    <span class="pill"><span class="dot" id="dotG"></span>Gateway</span>
+  <div class="hbar">
+    <div class="logo"><svg width="22" height="22" style="color:#fff"><use href="#i-fan"/></svg></div>
+    <div class="brand">
+      <h1>Smart Room IoT</h1>
+      <p>Gateway Local Dashboard · giám sát &amp; điều khiển qua USB (T10)</p>
+    </div>
+    <div class="spacer"></div>
+    <div class="clock"><b class="num" id="clock">--:--:--</b><span id="date">--</span></div>
+    <button class="icon-btn" id="themeBtn" title="Đổi giao diện sáng/tối" onclick="toggleTheme()"><svg width="18" height="18"><use href="#i-sun"/></svg></button>
   </div>
 </header>
 
 <main>
-  <div class="banner" id="banner"></div>
+  <div class="banner" id="banner"><svg width="18" height="18"><use href="#i-alert"/></svg><span id="bannerText"></span></div>
 
-  <section class="card c4">
-    <div class="label">Nhiệt độ</div>
-    <div class="big"><span id="temp">--</span><span class="unit">°C</span></div>
-    <div class="sub" id="tempSub">Ngưỡng tự động: bật &gt; 32 °C, tắt ≤ 30 °C</div>
-  </section>
-
-  <section class="card c4">
-    <div class="label">Độ ẩm</div>
-    <div class="big"><span id="humi">--</span><span class="unit">%</span></div>
-    <div class="sub" id="age">Chưa có dữ liệu</div>
-  </section>
-
-  <section class="card c4">
-    <div class="label">Thiết bị làm mát (LED Node B)</div>
-    <div class="cool-state off" id="coolState">CHƯA RÕ</div>
-    <div class="btns">
-      <button class="b-on" id="btnOn" onclick="control(true)">BẬT</button>
-      <button class="b-off" id="btnOff" onclick="control(false)">TẮT</button>
+  <!-- So do ket noi he thong -->
+  <section class="card s12">
+    <div class="ctitle"><svg width="16" height="16"><use href="#i-net"/></svg>Sơ đồ kết nối hệ thống<span class="right num" id="uptime"></span></div>
+    <div class="topo">
+      <div class="tnode na" id="tA"><div class="tico"><svg width="22" height="22"><use href="#i-sensor"/></svg></div>
+        <div><div class="tname">Node A · Cảm biến</div><div class="tsub" id="tAsub">Modbus RS485</div><span class="badge" id="tAb">--</span></div></div>
+      <div class="tlink off" id="lAB"><svg viewBox="0 0 70 10" preserveAspectRatio="none"><line x1="0" y1="5" x2="70" y2="5"/></svg><span>ESP-NOW</span></div>
+      <div class="tnode na" id="tB"><div class="tico"><svg width="22" height="22"><use href="#i-chip"/></svg></div>
+        <div><div class="tname">Node B · Điều khiển</div><div class="tsub" id="tBsub">ESP32-S3</div><span class="badge" id="tBb">--</span></div></div>
+      <div class="tlink off" id="lBG"><svg viewBox="0 0 70 10" preserveAspectRatio="none"><line x1="0" y1="5" x2="70" y2="5"/></svg><span>USB Serial</span></div>
+      <div class="tnode na" id="tG"><div class="tico"><svg width="22" height="22"><use href="#i-laptop"/></svg></div>
+        <div><div class="tname">Laptop Gateway</div><div class="tsub" id="tGsub">Python</div><span class="badge" id="tGb">--</span></div></div>
+      <div class="tlink off" id="lGC"><svg viewBox="0 0 70 10" preserveAspectRatio="none"><line x1="0" y1="5" x2="70" y2="5"/></svg><span>MQTT</span></div>
+      <div class="tnode na" id="tC"><div class="tico"><svg width="22" height="22"><use href="#i-cloud"/></svg></div>
+        <div><div class="tname">CoreIOT Cloud</div><div class="tsub" id="tCsub">app.coreiot.io</div><span class="badge" id="tCb">--</span></div></div>
     </div>
-    <div class="msg" id="msg"></div>
   </section>
 
-  <section class="card c8">
-    <div class="label" style="margin-bottom:8px">Lịch sử (≈10 phút gần nhất)</div>
-    <div class="legend"><span><i style="background:var(--temp)"></i>Nhiệt độ (°C)</span><span><i style="background:var(--humi)"></i>Độ ẩm (%)</span><span><i style="background:#1e3a8a;height:8px"></i>LED bật</span></div>
-    <svg id="chart" viewBox="0 0 700 220" preserveAspectRatio="none"></svg>
+  <!-- Nhiet do -->
+  <section class="card s4">
+    <div class="ctitle"><svg width="16" height="16"><use href="#i-thermo"/></svg>Nhiệt độ</div>
+    <div class="gauge">
+      <svg viewBox="0 0 220 134" id="gT"></svg>
+      <div class="gval num"><span id="temp">--</span><small>°C</small></div>
+      <span class="chip na" id="tempChip">Chưa có dữ liệu</span>
+      <div class="gfoot"><span>Thấp nhất <b class="num" id="tmin">--</b></span><span>Cao nhất <b class="num" id="tmax">--</b></span></div>
+    </div>
   </section>
 
-  <section class="card c4">
-    <div class="label" style="margin-bottom:8px">Thống kê</div>
-    <table>
-      <tr><td>Seq ESP-NOW gần nhất</td><td id="seq">-</td></tr>
-      <tr><td>Gói nhận / mất</td><td id="pkts">-</td></tr>
-      <tr><td>Tỷ lệ mất gói</td><td id="loss">-</td></tr>
-      <tr><td>Bản tin đã đẩy CoreIOT</td><td id="pub">-</td></tr>
-      <tr><td>RPC đã nhận</td><td id="rpc">-</td></tr>
-      <tr><td>ACK gần nhất</td><td id="ack">-</td></tr>
-      <tr><td>Thời gian chạy</td><td id="uptime">-</td></tr>
-    </table>
+  <!-- Do am -->
+  <section class="card s4">
+    <div class="ctitle"><svg width="16" height="16"><use href="#i-drop"/></svg>Độ ẩm</div>
+    <div class="gauge">
+      <svg viewBox="0 0 220 134" id="gH"></svg>
+      <div class="gval num"><span id="humi">--</span><small>%</small></div>
+      <span class="chip na" id="humiChip">Chưa có dữ liệu</span>
+      <div class="gfoot"><span>Cập nhật <b class="num" id="age">--</b></span><span>Seq ESP-NOW <b class="num" id="seqTop">--</b></span></div>
+    </div>
   </section>
 
-  <section class="card c12">
-    <div class="label" style="margin-bottom:8px">Nhật ký sự kiện</div>
-    <ul class="events" id="events"></ul>
+  <!-- Dieu khien -->
+  <section class="card s4">
+    <div class="ctitle"><svg width="16" height="16"><use href="#i-power"/></svg>Thiết bị làm mát (LED Node B)</div>
+    <div class="cool">
+      <div class="coolhead">
+        <div class="fan" id="fan"><svg width="46" height="46"><use href="#i-fan"/></svg></div>
+        <div>
+          <div class="cstate off" id="coolState">CHƯA RÕ</div>
+          <div class="csub" id="coolSub">Đang chờ dữ liệu từ Node B</div>
+        </div>
+      </div>
+      <div class="seg">
+        <button class="bon" id="btnOn" onclick="control(true)"><span class="spinner"></span>BẬT</button>
+        <button class="boff" id="btnOff" onclick="control(false)"><span class="spinner"></span>TẮT</button>
+      </div>
+      <div class="kv">
+        <div>Thay đổi lần cuối <b id="lastChange">--</b></div>
+        <div>Lệnh gần nhất <b class="num" id="lastCmd">--</b></div>
+        <div>Tự động (RuleChain) <b>bật &gt; 32 °C · tắt ≤ 30 °C</b></div>
+      </div>
+    </div>
   </section>
+
+  <!-- Bieu do -->
+  <section class="card s8">
+    <div class="ctitle"><svg width="16" height="16"><use href="#i-chart"/></svg>Lịch sử đo
+      <span class="right tabs" id="tabs">
+        <button data-n="60">5 phút</button><button data-n="120" class="active">10 phút</button><button data-n="360">30 phút</button>
+      </span>
+    </div>
+    <div class="legend">
+      <span><i style="background:var(--temp)"></i>Nhiệt độ (°C)</span>
+      <span><i style="background:var(--humi)"></i>Độ ẩm (%)</span>
+      <span><i style="background:var(--led);height:10px;outline:1px solid rgba(56,189,248,.35)"></i>LED bật</span>
+      <span><i style="background:var(--red);height:2px"></i>Ngưỡng 32 °C</span>
+      <span><i style="background:var(--amber);height:2px"></i>30 °C</span>
+    </div>
+    <div class="chartwrap">
+      <svg id="chart" viewBox="0 0 800 290" preserveAspectRatio="none"></svg>
+      <div class="tip" id="tip"></div>
+    </div>
+  </section>
+
+  <!-- Thong ke -->
+  <section class="card s4">
+    <div class="ctitle"><svg width="16" height="16"><use href="#i-stats"/></svg>Thống kê truyền thông</div>
+    <div class="kpis">
+      <div class="kpi"><div class="l">Gói ESP-NOW nhận</div><div class="v num" id="kRecv">0</div></div>
+      <div class="kpi"><div class="l">Gói bị mất</div><div class="v num" id="kLost">0</div></div>
+      <div class="kpi" style="grid-column: span 2"><div class="l">Tỷ lệ nhận thành công</div>
+        <div class="v num" id="kRate">--</div><div class="bar"><i id="kRateBar"></i></div></div>
+      <div class="kpi"><div class="l">Bản tin → CoreIOT</div><div class="v num" id="kPub">0</div></div>
+      <div class="kpi"><div class="l">RPC từ CoreIOT</div><div class="v num" id="kRpc">0</div></div>
+      <div class="kpi"><div class="l">Dòng JSON hợp lệ</div><div class="v num" id="kJson">0</div></div>
+      <div class="kpi"><div class="l">[DEBUG] / bỏ qua</div><div class="v num" id="kDbg">0</div></div>
+    </div>
+  </section>
+
+  <!-- Nhat ky -->
+  <section class="card s12">
+    <div class="ctitle"><svg width="16" height="16"><use href="#i-list"/></svg>Nhật ký sự kiện<span class="right" id="evCount"></span></div>
+    <ul class="events" id="events"><li class="empty">Chưa có sự kiện</li></ul>
+  </section>
+
+  <footer>Smart Room IoT · Gateway chạy cục bộ trên laptop – vẫn điều khiển được qua USB khi mất Internet</footer>
 </main>
+
+<div class="toasts" id="toasts"></div>
 
 <script>
 const $ = (id) => document.getElementById(id);
-let busy = false;
-let gatewayOk = false;
+const SRC = {
+  local_web:        { name: 'Web local',  color: '#38bdf8', icon: 'i-laptop' },
+  coreiot:          { name: 'CoreIOT',    color: '#818cf8', icon: 'i-cloud' },
+  cloud:            { name: 'CoreIOT',    color: '#818cf8', icon: 'i-cloud' },
+  node_b_event:     { name: 'Web ESP32',  color: '#22c55e', icon: 'i-chip' },
+  node_b_telemetry: { name: 'Node B',     color: '#22c55e', icon: 'i-chip' },
+  node_b:           { name: 'Node B',     color: '#22c55e', icon: 'i-chip' },
+  node_a:           { name: 'Node A',     color: '#fb923c', icon: 'i-sensor' },
+};
+const srcOf = (k) => SRC[k] || { name: k, color: '#94a3b8', icon: 'i-list' };
+let busy = false, histN = 120, history = [];
 
-function setDot(id, state) { $(id).className = 'dot' + (state === true ? ' on' : state === null ? ' off-na' : ''); }
-function fmt(v, d = 1) { return (typeof v === 'number') ? v.toFixed(d) : '--'; }
-function hhmmss(t) { return new Date(t * 1000).toLocaleTimeString('vi-VN', { hour12: false }); }
-function dur(s) { s = Math.floor(s); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60); return `${h}h ${m}m ${s % 60}s`; }
-const SRC = { local_web: 'Web local', coreiot: 'CoreIOT', node_b_event: 'Web ESP32', node_b_telemetry: 'Node B', node_a: 'Node A', node_b: 'Node B', cloud: 'CoreIOT' };
+/* ---------------- Tien ich ---------------- */
+const fmt = (v, d = 1) => (typeof v === 'number' ? v.toFixed(d) : '--');
+const hms = (t) => new Date(t * 1000).toLocaleTimeString('vi-VN', { hour12: false });
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+function dur(s) { s = Math.floor(s || 0); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60); return (h ? h + ' giờ ' : '') + m + ' phút ' + (s % 60) + ' giây'; }
+function ago(t) { if (!t) return '--'; const s = Math.max(0, Math.round(Date.now() / 1000 - t)); return s < 60 ? s + 's trước' : Math.floor(s / 60) + ' phút trước'; }
 
-async function refreshStatus() {
-  try {
-    const r = await fetch('/api/status', { cache: 'no-store' });
-    const s = await r.json();
-    gatewayOk = true;
-    const a = s.node_a, b = s.node_b, c = s.cloud;
-    $('temp').textContent = fmt(a.temperature);
-    $('humi').textContent = fmt(a.humidity);
-    $('age').textContent = a.age_s == null ? 'Chưa có dữ liệu' : `Cập nhật ${a.age_s}s trước`;
-    $('temp').style.color = (typeof a.temperature === 'number' && a.temperature > 32) ? 'var(--red)' : '';
-
-    const cs = b.cooling_state;
-    const el = $('coolState');
-    el.textContent = cs === true ? 'ĐANG BẬT' : cs === false ? 'ĐANG TẮT' : 'CHƯA RÕ';
-    el.className = 'cool-state ' + (cs ? 'on' : 'off');
-    if (b.last_change_source && cs !== null) el.title = 'Thay đổi lần cuối bởi: ' + (SRC[b.last_change_source] || b.last_change_source);
-
-    setDot('dotA', a.online); setDot('dotB', b.online); setDot('dotG', true);
-    setDot('dotC', c.enabled ? c.connected : null);
-    $('cloudTxt').textContent = c.enabled ? '' : '(tắt)';
-    $('port').textContent = b.serial_port || '-';
-
-    $('seq').textContent = a.seq ?? '-';
-    $('pkts').textContent = `${a.received} / ${a.lost}`;
-    $('loss').textContent = (a.loss_rate * 100).toFixed(2) + ' %';
-    $('pub').textContent = c.published;
-    $('rpc').textContent = c.rpc_received;
-    $('ack').textContent = b.last_ack ? `#${b.last_ack.request_id} ${b.last_ack.ok ? 'OK' : 'LỖI'}` : '-';
-    $('uptime').textContent = dur(s.uptime_s);
-
-    const warn = [];
-    if (!b.online) warn.push('Mất kết nối USB với Node B – đang tự thử kết nối lại. Kiểm tra cáp / cổng COM.');
-    else if (!a.online) warn.push('Không nhận dữ liệu từ Node A (ESP-NOW) quá thời gian chờ.');
-    if (c.enabled && !c.connected) warn.push('CoreIOT offline (mất Internet?) – giao diện local vẫn điều khiển được qua USB.');
-    $('banner').style.display = warn.length ? 'block' : 'none';
-    $('banner').textContent = warn.join('  •  ');
-    $('btnOn').disabled = $('btnOff').disabled = busy || !b.online;
-  } catch (e) {
-    gatewayOk = false;
-    setDot('dotG', false);
-    $('banner').style.display = 'block';
-    $('banner').textContent = 'Không kết nối được tới Gateway (chương trình main.py đã dừng?)';
-  }
+function tick() {
+  const d = new Date();
+  $('clock').textContent = d.toLocaleTimeString('vi-VN', { hour12: false });
+  $('date').textContent = d.toLocaleDateString('vi-VN', { weekday: 'long', day: '2-digit', month: '2-digit', year: 'numeric' });
 }
 
+/* ---------------- Giao dien sang / toi ---------------- */
+function applyTheme(t) {
+  document.documentElement.dataset.theme = t;
+  $('themeBtn').innerHTML = `<svg width="18" height="18"><use href="#${t === 'dark' ? 'i-sun' : 'i-moon'}"/></svg>`;
+}
+function toggleTheme() {
+  const t = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+  applyTheme(t);
+  try { localStorage.setItem('sr-theme', t); } catch (e) {}
+}
+try { applyTheme(localStorage.getItem('sr-theme') || 'dark'); } catch (e) { applyTheme('dark'); }
+
+/* ---------------- Dong ho tron (gauge) ---------------- */
+function pt(cx, cy, r, a) { return [cx + r * Math.cos(a), cy + r * Math.sin(a)]; }
+function arc(cx, cy, r, f0, f1) {            // f = 0..1, tu trai sang phai qua dinh vong cung
+  const [x0, y0] = pt(cx, cy, r, Math.PI + f0 * Math.PI), [x1, y1] = pt(cx, cy, r, Math.PI + f1 * Math.PI);
+  return `M${x0.toFixed(2)} ${y0.toFixed(2)} A${r} ${r} 0 0 1 ${x1.toFixed(2)} ${y1.toFixed(2)}`;
+}
+function drawGauge(el, value, min, max, zones, color, ticks) {
+  const cx = 110, cy = 108, r = 86, f = (v) => Math.min(1, Math.max(0, (v - min) / (max - min)));
+  let s = `<path d="${arc(cx, cy, r, 0, 1)}" stroke="var(--line)" stroke-width="16" fill="none" stroke-linecap="round"/>`;
+  zones.forEach(([a, b, c]) => { s += `<path d="${arc(cx, cy, r + 14, f(a), f(b))}" stroke="${c}" stroke-width="3" fill="none" opacity=".8"/>`; });
+  if (typeof value === 'number') {
+    const v = Math.max(f(value), .002);
+    s += `<path d="${arc(cx, cy, r, 0, v)}" stroke="${color}" stroke-width="16" fill="none" stroke-linecap="round" style="filter:drop-shadow(0 0 6px ${color}88)"/>`;
+    const [nx, ny] = pt(cx, cy, r, Math.PI + v * Math.PI);
+    s += `<circle cx="${nx.toFixed(2)}" cy="${ny.toFixed(2)}" r="7" fill="var(--card)" stroke="${color}" stroke-width="3"/>`;
+  }
+  // Nhan gia tri min / max ngay duoi 2 dau vong cung (khong de chong len so o giua)
+  s += `<text x="${cx - r}" y="${cy + 22}" font-size="11" fill="var(--dim)" text-anchor="middle">${ticks[0]}</text>`;
+  s += `<text x="${cx + r}" y="${cy + 22}" font-size="11" fill="var(--dim)" text-anchor="middle">${ticks[ticks.length - 1]}</text>`;
+  el.innerHTML = s;
+}
+const tempColor = (t) => (t > 32 ? '#f43f5e' : t > 30 ? '#f59e0b' : '#22c55e');
+
+/* ---------------- Trang thai ---------------- */
+function setNode(id, state, sub) {
+  const n = $(id);
+  n.classList.toggle('off', state === false); n.classList.toggle('na', state === null);
+  $(id + 'b').textContent = state === true ? 'Online' : state === false ? 'Offline' : 'Tắt';
+  if (sub !== undefined) $(id + 'sub').textContent = sub;
+}
+const setLink = (id, ok) => $(id).classList.toggle('off', !ok);
+function showBanner(text, err) {
+  $('banner').style.display = text ? 'flex' : 'none';
+  $('banner').classList.toggle('err', !!err);
+  $('bannerText').textContent = text;
+}
+
+async function refreshStatus() {
+  let s;
+  try { s = await (await fetch('/api/status', { cache: 'no-store' })).json(); }
+  catch (e) {
+    setNode('tG', false, 'Không phản hồi'); setLink('lBG', false); setLink('lGC', false);
+    $('btnOn').disabled = $('btnOff').disabled = true;
+    showBanner('Không kết nối được tới Gateway – chương trình main.py đã dừng?', true);
+    return;
+  }
+  const a = s.node_a, b = s.node_b, c = s.cloud;
+
+  // So do ket noi
+  setNode('tA', a.received ? a.online : (b.online ? false : null), a.age_s == null ? 'Chưa có dữ liệu' : `seq ${a.seq} · ${a.age_s}s trước`);
+  setNode('tB', b.online, b.serial_port || 'Chưa cấu hình cổng');
+  setNode('tG', true, 'localhost:' + (location.port || 80));
+  setNode('tC', c.enabled ? c.connected : null, c.enabled ? (c.host || 'CoreIOT') : 'Đang chạy --no-mqtt');
+  setLink('lAB', a.online); setLink('lBG', b.online); setLink('lGC', c.enabled && c.connected);
+  $('uptime').textContent = 'Gateway đã chạy ' + dur(s.uptime_s);
+
+  // Nhiet do / do am
+  const t = a.temperature, h = a.humidity;
+  $('temp').textContent = fmt(t); $('humi').textContent = fmt(h);
+  $('temp').style.color = typeof t === 'number' ? tempColor(t) : '';
+  drawGauge($('gT'), t, 15, 45, [[15, 30, '#22c55e'], [30, 32, '#f59e0b'], [32, 45, '#f43f5e']],
+            typeof t === 'number' ? tempColor(t) : '#64748b', ['15°', '45°']);
+  drawGauge($('gH'), h, 0, 100, [[0, 30, '#f59e0b'], [30, 70, '#22c55e'], [70, 100, '#38bdf8']], '#38bdf8', ['0%', '100%']);
+  const tc = $('tempChip');
+  if (typeof t !== 'number') { tc.className = 'chip na'; tc.textContent = 'Chưa có dữ liệu'; }
+  else if (t > 32) { tc.className = 'chip hot'; tc.textContent = 'Quá nhiệt – vượt ngưỡng 32 °C'; }
+  else if (t > 30) { tc.className = 'chip warn'; tc.textContent = 'Vùng trễ 30 – 32 °C'; }
+  else { tc.className = 'chip ok'; tc.textContent = 'Bình thường'; }
+  const hc = $('humiChip');
+  if (typeof h !== 'number') { hc.className = 'chip na'; hc.textContent = 'Chưa có dữ liệu'; }
+  else if (h > 70) { hc.className = 'chip warn'; hc.textContent = 'Độ ẩm cao (> 70 %)'; }
+  else if (h < 30) { hc.className = 'chip warn'; hc.textContent = 'Không khí khô (< 30 %)'; }
+  else { hc.className = 'chip ok'; hc.textContent = 'Dễ chịu (30 – 70 %)'; }
+  $('age').textContent = a.age_s == null ? '--' : a.age_s + 's trước';
+  $('seqTop').textContent = a.seq ?? '--';
+
+  // Lam mat
+  const cs = b.cooling_state;
+  $('fan').classList.toggle('on', cs === true);
+  $('coolState').textContent = cs === true ? 'ĐANG BẬT' : cs === false ? 'ĐANG TẮT' : 'CHƯA RÕ';
+  $('coolState').className = 'cstate ' + (cs ? 'on' : 'off');
+  $('coolSub').textContent = !b.online ? 'Mất kết nối USB – chưa điều khiển được'
+    : cs === null ? 'Đang chờ dữ liệu từ Node B' : cs ? 'Thiết bị làm mát đang hoạt động' : 'Thiết bị làm mát đang nghỉ';
+  $('btnOn').classList.toggle('active', cs === true);
+  $('btnOff').classList.toggle('active', cs === false);
+  $('btnOn').disabled = $('btnOff').disabled = busy || !b.online;
+  $('lastChange').textContent = b.last_change_source ? `${srcOf(b.last_change_source).name} · ${ago(b.last_change_at)}` : '--';
+  const lc = s.last_control;
+  $('lastCmd').innerHTML = lc
+    ? `${esc(srcOf(lc.source).name)} · ${lc.ok ? '<span style="color:var(--green)">OK</span>' : '<span style="color:var(--red)">' + esc(lc.error) + '</span>'} · ${lc.latency_ms} ms`
+    : '--';
+
+  // Thong ke
+  const total = a.received + a.lost, okRate = total ? (a.received / total) * 100 : null;
+  $('kRecv').textContent = a.received;
+  $('kLost').textContent = a.lost; $('kLost').style.color = a.lost ? 'var(--amber)' : '';
+  $('kRate').innerHTML = okRate == null ? '--' : okRate.toFixed(2) + '<small> %</small>';
+  $('kRateBar').style.width = (okRate ?? 0) + '%';
+  $('kRateBar').style.background = okRate == null || okRate >= 95 ? 'var(--green)' : okRate >= 80 ? 'var(--amber)' : 'var(--red)';
+  $('kPub').textContent = c.published; $('kRpc').textContent = c.rpc_received;
+  const st = s.serial_stats || {};
+  $('kJson').textContent = st.json || 0;
+  $('kDbg').textContent = (st.debug || 0) + ' / ' + (st.invalid || 0);
+
+  // Canh bao
+  const warn = [];
+  if (!b.online) warn.push('Mất kết nối USB với Node B – Gateway đang tự thử kết nối lại. Kiểm tra cáp / cổng COM.');
+  else if (!a.online) warn.push('Không nhận dữ liệu Node A (ESP-NOW) quá ' + ((s.config && s.config.node_a_timeout_s) || 15) + ' giây.');
+  if (c.enabled && !c.connected) warn.push('CoreIOT offline (mất Internet?) – vẫn điều khiển được tại đây qua USB.');
+  showBanner(warn.join('  •  '), !b.online);
+}
+
+/* ---------------- Dieu khien ---------------- */
+function toast(title, sub, err) {
+  const el = document.createElement('div');
+  el.className = 'toast' + (err ? ' err' : '');
+  el.innerHTML = `<b>${esc(title)}</b><span>${esc(sub)}</span>`;
+  $('toasts').appendChild(el);
+  setTimeout(() => { el.style.transition = 'opacity .3s'; el.style.opacity = '0'; setTimeout(() => el.remove(), 300); }, 3500);
+}
 async function control(state) {
   if (busy) return;
   busy = true;
-  $('btnOn').disabled = $('btnOff').disabled = true;
-  $('msg').className = 'msg'; $('msg').textContent = 'Đang gửi lệnh xuống Node B...';
+  const btn = state ? $('btnOn') : $('btnOff');
+  btn.classList.add('busy'); $('btnOn').disabled = $('btnOff').disabled = true;
   try {
     const r = await fetch('/api/control', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ state }) });
     const d = await r.json();
-    if (d.ok) { $('msg').className = 'msg ok'; $('msg').textContent = `Node B đã ACK (#${d.request_id}, ${d.latency_ms} ms)`; }
-    else { $('msg').className = 'msg err'; $('msg').textContent = 'Lỗi: ' + (d.error || 'không rõ'); }
+    if (d.ok) toast(state ? 'Đã BẬT làm mát' : 'Đã TẮT làm mát', `Node B xác nhận ACK #${d.request_id} sau ${d.latency_ms} ms`);
+    else toast('Lệnh thất bại', 'Lỗi: ' + (d.error || 'không rõ'), true);
   } catch (e) {
-    $('msg').className = 'msg err'; $('msg').textContent = 'Không gửi được lệnh tới Gateway';
+    toast('Không gửi được lệnh', 'Gateway không phản hồi', true);
   } finally {
-    busy = false;
+    busy = false; btn.classList.remove('busy');
     refreshStatus(); refreshEvents();
   }
 }
 
-function path(points, key, x, y) {
-  let d = '', pen = false;
-  points.forEach((p, i) => {
-    const v = p[key];
-    if (typeof v !== 'number') { pen = false; return; }
-    d += (pen ? 'L' : 'M') + x(i).toFixed(1) + ' ' + y(v).toFixed(1) + ' ';
-    pen = true;
-  });
-  return d;
-}
-
+/* ---------------- Bieu do lich su ---------------- */
+const CH = { W: 800, H: 290, L: 42, R: 44, T: 12, B: 28 };
+let scale = null;
 async function refreshHistory() {
+  try { history = await (await fetch('/api/history?limit=' + histN, { cache: 'no-store' })).json(); } catch (e) { return; }
+  drawChart();
+}
+function drawChart() {
+  const { W, H, L, R, T, B } = CH, pts = history, n = Math.max(pts.length, 2);
+  const x = (i) => L + (W - L - R) * i / (n - 1);
+  const temps = pts.map((p) => p.temperature).filter((v) => typeof v === 'number');
+  const tmin = Math.floor(Math.min(26, ...temps) - 1), tmax = Math.ceil(Math.max(34, ...temps) + 1);
+  const yT = (v) => T + (H - T - B) * (1 - (v - tmin) / (tmax - tmin));
+  const yH = (v) => T + (H - T - B) * (1 - v / 100);
+  scale = { x, n, yT, yH };
+  let s = `<defs><linearGradient id="gt" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fb923c" stop-opacity=".32"/><stop offset="1" stop-color="#fb923c" stop-opacity="0"/></linearGradient></defs>`;
+  const bw = (W - L - R) / (n - 1);
+  pts.forEach((p, i) => {
+    if (p.cooling_state) s += `<rect x="${Math.max(L, x(i) - bw / 2).toFixed(1)}" y="${T}" width="${(bw + .6).toFixed(1)}" height="${H - T - B}" fill="var(--led)"/>`;
+  });
+  for (let k = 0; k <= 4; k++) {
+    const yy = T + (H - T - B) * k / 4;
+    s += `<line x1="${L}" x2="${W - R}" y1="${yy}" y2="${yy}" stroke="var(--line)" stroke-width="1"/>`;
+    s += `<text x="${L - 8}" y="${yy + 4}" fill="#fb923c" font-size="11" text-anchor="end">${(tmax - (tmax - tmin) * k / 4).toFixed(0)}°</text>`;
+    s += `<text x="${W - R + 8}" y="${yy + 4}" fill="#38bdf8" font-size="11">${100 - 25 * k}%</text>`;
+  }
+  [[32, '#f43f5e'], [30, '#f59e0b']].forEach(([v, c]) => {
+    if (v > tmin && v < tmax) s += `<line x1="${L}" x2="${W - R}" y1="${yT(v)}" y2="${yT(v)}" stroke="${c}" stroke-dasharray="5 5" stroke-width="1.2" opacity=".85"/>`;
+  });
+  if (pts.length) {
+    let dT = '', dH = '', first = -1, last = -1;
+    pts.forEach((p, i) => {
+      if (typeof p.temperature === 'number') {
+        dT += (first < 0 ? 'M' : 'L') + x(i).toFixed(1) + ' ' + yT(p.temperature).toFixed(1) + ' ';
+        if (first < 0) first = i; last = i;
+      }
+      if (typeof p.humidity === 'number') dH += (dH ? 'L' : 'M') + x(i).toFixed(1) + ' ' + yH(p.humidity).toFixed(1) + ' ';
+    });
+    if (first >= 0) s += `<path d="${dT}L${x(last).toFixed(1)} ${H - B} L${x(first).toFixed(1)} ${H - B} Z" fill="url(#gt)"/>`;
+    s += `<path d="${dH}" fill="none" stroke="#38bdf8" stroke-width="2" stroke-linejoin="round"/>`;
+    s += `<path d="${dT}" fill="none" stroke="#fb923c" stroke-width="2.6" stroke-linejoin="round"/>`;
+    const step = Math.max(1, Math.ceil(pts.length / 6));
+    for (let i = 0; i < pts.length; i += step) s += `<text x="${x(i)}" y="${H - 8}" fill="var(--dim)" font-size="10.5" text-anchor="middle">${hms(pts[i].ts)}</text>`;
+    s += `<line id="cross" x1="0" x2="0" y1="${T}" y2="${H - B}" stroke="var(--muted)" stroke-width="1" stroke-dasharray="3 3" visibility="hidden"/>`;
+    s += `<circle id="dotT" r="5" fill="#fb923c" stroke="var(--card)" stroke-width="2" visibility="hidden"/>`;
+    s += `<circle id="dotH" r="4.5" fill="#38bdf8" stroke="var(--card)" stroke-width="2" visibility="hidden"/>`;
+  } else {
+    s += `<text x="${W / 2}" y="${H / 2}" fill="var(--muted)" font-size="14" text-anchor="middle">Chưa có dữ liệu – đang chờ Node A</text>`;
+  }
+  $('chart').innerHTML = s;
+}
+$('chart').addEventListener('mousemove', (e) => {
+  if (!history.length || !scale) return;
+  const r = $('chart').getBoundingClientRect(), vx = (e.clientX - r.left) / r.width * CH.W;
+  const i = Math.min(history.length - 1, Math.max(0, Math.round((vx - CH.L) / (CH.W - CH.L - CH.R) * (scale.n - 1))));
+  const p = history[i], px = scale.x(i);
+  const cross = $('cross'), dT = $('dotT'), dH = $('dotH');
+  if (!cross) return;
+  cross.setAttribute('x1', px); cross.setAttribute('x2', px); cross.setAttribute('visibility', 'visible');
+  if (typeof p.temperature === 'number') { dT.setAttribute('cx', px); dT.setAttribute('cy', scale.yT(p.temperature)); dT.setAttribute('visibility', 'visible'); }
+  if (typeof p.humidity === 'number') { dH.setAttribute('cx', px); dH.setAttribute('cy', scale.yH(p.humidity)); dH.setAttribute('visibility', 'visible'); }
+  const tip = $('tip');
+  tip.innerHTML = `<b>${hms(p.ts)}</b>`
+    + `<div><span>Nhiệt độ</span><span class="num" style="color:#fb923c">${fmt(p.temperature)} °C</span></div>`
+    + `<div><span>Độ ẩm</span><span class="num" style="color:#38bdf8">${fmt(p.humidity)} %</span></div>`
+    + `<div><span>LED</span><span>${p.cooling_state ? 'Bật' : 'Tắt'}</span></div>`;
+  tip.style.display = 'block';
+  const left = px / CH.W * r.width;
+  tip.style.left = (left > r.width - 170 ? left - 160 : left + 14) + 'px';
+  tip.style.top = '10px';
+});
+$('chart').addEventListener('mouseleave', () => {
+  $('tip').style.display = 'none';
+  ['cross', 'dotT', 'dotH'].forEach((id) => { const el = $(id); if (el) el.setAttribute('visibility', 'hidden'); });
+});
+document.querySelectorAll('#tabs button').forEach((btn) => btn.addEventListener('click', () => {
+  document.querySelectorAll('#tabs button').forEach((x) => x.classList.remove('active'));
+  btn.classList.add('active'); histN = +btn.dataset.n; refreshHistory();
+}));
+
+/* ---------------- Min / max nhiet do (30 phut gan nhat) ---------------- */
+async function refreshMinMax() {
   try {
-    const pts = await (await fetch('/api/history?limit=120', { cache: 'no-store' })).json();
-    const W = 700, H = 220, L = 34, R = 34, T = 10, B = 22;
-    const n = Math.max(pts.length, 2);
-    const x = (i) => L + (W - L - R) * i / (n - 1);
-    const temps = pts.map(p => p.temperature).filter(v => typeof v === 'number');
-    let tmin = Math.min(25, ...temps) - 1, tmax = Math.max(35, ...temps) + 1;
-    const yT = (v) => T + (H - T - B) * (1 - (v - tmin) / (tmax - tmin));
-    const yH = (v) => T + (H - T - B) * (1 - v / 100);
-    let svg = '';
-    // Vung LED bat
-    const bw = (W - L - R) / (n - 1);
-    pts.forEach((p, i) => { if (p.cooling_state) svg += `<rect x="${(x(i) - bw / 2).toFixed(1)}" y="${T}" width="${bw.toFixed(1)}" height="${H - T - B}" fill="#1e3a8a" opacity=".45"/>`; });
-    // Luoi + nhan truc
-    for (let k = 0; k <= 4; k++) {
-      const yy = T + (H - T - B) * k / 4;
-      const tv = tmax - (tmax - tmin) * k / 4, hv = 100 - 25 * k;
-      svg += `<line x1="${L}" x2="${W - R}" y1="${yy}" y2="${yy}" stroke="#334155" stroke-width="1"/>`;
-      svg += `<text x="${L - 4}" y="${yy + 4}" fill="#f97316" font-size="10" text-anchor="end">${tv.toFixed(0)}</text>`;
-      svg += `<text x="${W - R + 4}" y="${yy + 4}" fill="#38bdf8" font-size="10">${hv}</text>`;
-    }
-    // Duong nguong 32 do
-    if (32 > tmin && 32 < tmax) svg += `<line x1="${L}" x2="${W - R}" y1="${yT(32)}" y2="${yT(32)}" stroke="#ef4444" stroke-dasharray="4 4" stroke-width="1"/>`;
-    svg += `<path d="${path(pts, 'humidity', x, yH)}" fill="none" stroke="#38bdf8" stroke-width="2"/>`;
-    svg += `<path d="${path(pts, 'temperature', x, yT)}" fill="none" stroke="#f97316" stroke-width="2.2"/>`;
-    if (pts.length) {
-      svg += `<text x="${L}" y="${H - 6}" fill="#94a3b8" font-size="10">${hhmmss(pts[0].ts)}</text>`;
-      svg += `<text x="${W - R}" y="${H - 6}" fill="#94a3b8" font-size="10" text-anchor="end">${hhmmss(pts[pts.length - 1].ts)}</text>`;
-    } else {
-      svg += `<text x="${W / 2}" y="${H / 2}" fill="#94a3b8" font-size="13" text-anchor="middle">Chưa có dữ liệu</text>`;
-    }
-    $('chart').innerHTML = svg;
+    const all = await (await fetch('/api/history?limit=360', { cache: 'no-store' })).json();
+    const ts = all.map((p) => p.temperature).filter((v) => typeof v === 'number');
+    $('tmin').textContent = ts.length ? Math.min(...ts).toFixed(1) + ' °C' : '--';
+    $('tmax').textContent = ts.length ? Math.max(...ts).toFixed(1) + ' °C' : '--';
   } catch (e) {}
 }
 
+/* ---------------- Nhat ky su kien ---------------- */
 async function refreshEvents() {
-  try {
-    const ev = await (await fetch('/api/events', { cache: 'no-store' })).json();
-    $('events').innerHTML = ev.map(e =>
-      `<li><time>${hhmmss(e.ts)}</time><span class="src">${SRC[e.source] || e.source}</span><span>${e.text.replace(/</g, '&lt;')}</span></li>`
-    ).join('') || '<li>Chưa có sự kiện</li>';
-  } catch (e) {}
+  let ev;
+  try { ev = await (await fetch('/api/events', { cache: 'no-store' })).json(); } catch (e) { return; }
+  $('evCount').textContent = ev.length ? ev.length + ' sự kiện gần nhất' : '';
+  $('events').innerHTML = ev.length ? ev.map((e) => {
+    const s = srcOf(e.source), bad = /MẤT|OFFLINE|LỖI/i.test(e.text), col = bad ? '#f43f5e' : s.color;
+    return `<li><time class="num">${hms(e.ts)}</time>`
+      + `<span class="eico" style="background:${col}22;color:${col}"><svg width="15" height="15"><use href="#${bad ? 'i-alert' : s.icon}"/></svg></span>`
+      + `<span class="esrc" style="color:${col}">${esc(s.name)}</span><span>${esc(e.text)}</span></li>`;
+  }).join('') : '<li class="empty">Chưa có sự kiện</li>';
 }
 
-refreshStatus(); refreshHistory(); refreshEvents();
+tick(); setInterval(tick, 1000);
+refreshStatus(); refreshHistory(); refreshEvents(); refreshMinMax();
 setInterval(refreshStatus, 1000);
 setInterval(refreshHistory, 5000);
 setInterval(refreshEvents, 2000);
+setInterval(refreshMinMax, 10000);
 </script>
 </body>
 </html>

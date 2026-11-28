@@ -1,19 +1,11 @@
-"""Client MQTT ket noi CoreIOT (ThingsBoard API) cho IoT Gateway (T08).
-
-* Publish telemetry:   v1/devices/me/telemetry   {"temperature":..,"humidity":..,"cooling_state":..}
-* Publish attributes:  v1/devices/me/attributes  {"node_a_online":..,"node_b_online":..}
-* Subscribe RPC:       v1/devices/me/rpc/request/+
-* Tra loi RPC:         v1/devices/me/rpc/response/{requestId}
-
-RPC duoc xu ly tren thread rieng (khong chan vong lap mang cua paho) vi phai cho ACK tu Node B.
-Tuong thich paho-mqtt 2.x (CallbackAPIVersion.VERSION2).
-"""
-
 from __future__ import annotations
 
 import json
 import logging
+import os
+import socket
 import threading
+import time
 from concurrent.futures import ThreadPoolExecutor
 from typing import Any, Callable
 
@@ -40,8 +32,11 @@ class CoreIotMqttClient:
         token: str,
         on_rpc: RpcHandler,
         on_connection_change: Callable[[bool], None] | None = None,
-        client_id: str = "smart-room-gateway",
+        client_id: str | None = None,
     ) -> None:
+        # client_id duy nhat theo may + tien trinh: 2 client trung client_id se bi broker
+        # ngat luan phien (ket noi -> mat ket noi lien tuc)
+        client_id = client_id or f"smart-room-gw-{socket.gethostname()}-{os.getpid()}"
         self.host = host
         self.port = port
         self.token = token
@@ -50,6 +45,8 @@ class CoreIotMqttClient:
         self.connected = False
         self._executor = ThreadPoolExecutor(max_workers=2, thread_name_prefix="rpc")
         self._lock = threading.Lock()
+        self._connected_at = 0.0
+        self._quick_drops = 0
 
         self.client = mqtt.Client(mqtt.CallbackAPIVersion.VERSION2, client_id=client_id,
                                   clean_session=True)
@@ -79,6 +76,7 @@ class CoreIotMqttClient:
             log.error("CoreIOT tu choi ket noi: %s (kiem tra Access Token)", reason_code)
             return
         self.connected = True
+        self._connected_at = time.time()
         client.subscribe(RPC_REQUEST_SUB, qos=1)
         log.info("Da ket noi CoreIOT, subscribe %s", RPC_REQUEST_SUB)
         self.on_connection_change(True)
@@ -89,6 +87,16 @@ class CoreIotMqttClient:
         if was:
             log.warning("Mat ket noi CoreIOT (%s). paho se tu ket noi lai...", reason_code)
             self.on_connection_change(False)
+            # Bi ngat ngay sau khi ket noi nhieu lan lien tiep -> gan nhu chac chan co
+            # mot chuong trinh khac dang dung CUNG Access Token (CoreIOT chi giu 1 phien/thiet bi)
+            if time.time() - self._connected_at < 10:
+                self._quick_drops += 1
+                if self._quick_drops in (3, 20):
+                    log.error("CoreIOT ngat ket noi lien tuc ngay sau khi ket noi. Kiem tra: co cua so "
+                              "main.py / coreiot_mock_gateway.py nao khac dang chay cung Access Token? "
+                              "(Moi token chi nen co 1 Gateway ket noi)")
+            else:
+                self._quick_drops = 0
 
     def _on_message(self, client, userdata, msg: mqtt.MQTTMessage) -> None:
         if not msg.topic.startswith(RPC_REQUEST_PREFIX):

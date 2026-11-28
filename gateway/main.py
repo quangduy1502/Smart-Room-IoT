@@ -18,6 +18,7 @@ import logging
 import signal
 import sys
 import threading
+import time
 from datetime import datetime
 from pathlib import Path
 from typing import Any
@@ -95,12 +96,6 @@ def ts() -> str:
 
 
 class Gateway:
-    """Lop dieu phoi: noi State Manager, Serial Bridge, MQTT va giao dien local.
-
-    set_cooling() la logic dieu khien DUY NHAT, dung chung cho RPC CoreIOT va Web Flask
-    (yeu cau muc 5: "B nhan lenh tu CoreIOT va goi cung logic dieu khien LED ma giao dien laptop su dung").
-    """
-
     def __init__(self, cfg: GatewayConfig, enable_mqtt: bool = True) -> None:
         self.cfg = cfg
         self.state = StateManager(node_a_timeout_s=cfg.node_a_timeout_s)
@@ -134,6 +129,7 @@ class Gateway:
         self._status_lock = threading.Lock()
         # Nguon cua lenh dang cho ACK: event state_changed den truoc ACK se duoc gan dung nguon
         self._inflight_source: str | None = None
+        self.last_control: dict[str, Any] | None = None   # lenh gan nhat (hien tren Web local)
 
     # ------------------------------------------------------------------ lifecycle
     def start(self) -> None:
@@ -216,6 +212,7 @@ class Gateway:
                 self._publish({"cooling_state": result["cooling_state"]})
         result.setdefault("cooling_state", self.state.cooling_state())
 
+        self.last_control = {**result, "source": source, "target_state": target, "ts": time.time()}
         self.control_csv.write([ts(), source, result.get("request_id"), target, result.get("ok"),
                                 result.get("cooling_state"), result.get("latency_ms"), result.get("error", "")])
         self.state.add_event(source, f"set_cooling({target}) -> "
