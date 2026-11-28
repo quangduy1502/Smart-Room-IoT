@@ -24,3 +24,7 @@ secrets.json
 secrets.h
 
 ~$*
+
+# Gateway runtime logs / CSV do dac
+gateway/logs/
+.pytest_cache/

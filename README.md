@@ -93,9 +93,13 @@ smart-room-iot/
 │   ├── node_a_sensor/           # Mã nguồn Node cảm biến: Giao tiếp Modbus RS485 & phát ESP-NOW
 │   └── node_b_control/          # Mã nguồn Node điều khiển: Nhận ESP-NOW, host Web SoftAP & USB Serial
 ├── gateway/
-│   ├── simulator/               # Thư mục bộ giả lập (mock_node_b.py phục vụ kiểm thử tích hợp sớm)
-│   ├── main.py                  # [Dự kiến] Ứng dụng chính IoT Gateway (Cầu nối Serial <-> MQTT)
-│   └── app_flask.py             # [Dự kiến] Giao diện Local Dashboard vận hành trên máy tính
+│   ├── simulator/               # mock_node_b.py: giả lập Node B 2 chiều phục vụ kiểm thử tích hợp sớm
+│   ├── main.py                  # Ứng dụng chính IoT Gateway (Cầu nối Serial <-> MQTT, RPC 2 chiều) - T08
+│   ├── state_manager.py         # Quản lý trạng thái tách biệt Node A / Node B / Cloud
+│   ├── serial_bridge.py         # USB Serial JSON, chờ ACK theo request_id, tự kết nối lại
+│   ├── mqtt_client.py           # MQTT CoreIOT: telemetry, attributes, RPC request/response
+│   ├── app_flask.py             # Giao diện Local Dashboard trên máy tính (localhost:5000) - T10
+│   └── README.md                # Hướng dẫn cài đặt, chạy và kiểm thử Gateway
 ├── coreiot/                     # Tệp tin cấu hình Dashboard và kịch bản tự động hóa RuleChain (JSON)
 ├── docs/                        # Sơ đồ kết nối phần cứng, tài liệu kỹ thuật cảm biến và thiết kế
 ├── tests/                       # Dữ liệu đo đạc thực nghiệm (tỷ lệ mất gói ESP-NOW, độ trễ RPC)
