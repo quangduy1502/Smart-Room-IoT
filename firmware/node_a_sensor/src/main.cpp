@@ -1,4 +1,6 @@
 #include <Arduino.h>
+#include <atomic>
+#include <esp_idf_version.h>
 #include <WiFi.h>
 #include <esp_now.h>
 #include <esp_wifi.h>
@@ -18,8 +20,9 @@ HardwareSerial RS485Serial(1);
 ModbusMaster modbusNode;
 
 static uint32_t packetSeq = 0;
-static uint32_t espNowOkCount = 0;
-static uint32_t espNowFailCount = 0;
+static std::atomic<uint32_t> espNowOkCount{0};
+static std::atomic<uint32_t> espNowFailCount{0};
+static bool espNowReady = false;
 static uint32_t modbusOkCount = 0;
 static uint32_t modbusErrCount = 0;
 static unsigned long lastSendMs = 0;
@@ -39,27 +42,27 @@ void postTransmission() {
     }
 }
 
-// Callback ket qua gui ESP-NOW (tuong thich ca ESP-IDF v4 va v5)
-#if ESP_IDF_VERSION >= ESP_IDF_VERSION_VAL(5, 0, 0)
-void onEspNowSent(const wifi_tx_info_t *info, esp_now_send_status_t status) {
+// ESP-IDF 5.5 changed the send callback, independently of the receive callback.
+#if ESP_IDF_VERSION >= ESP_IDF_VERSION_VAL(5, 5, 0)
+void onEspNowSent(const esp_now_send_info_t *, esp_now_send_status_t status) {
 #else
-void onEspNowSent(const uint8_t *mac_addr, esp_now_send_status_t status) {
+void onEspNowSent(const uint8_t *, esp_now_send_status_t status) {
 #endif
     if (status == ESP_NOW_SEND_SUCCESS) {
-        espNowOkCount++;
-        Serial.printf("[DEBUG] [ESP-NOW] Gui thanh cong (OK=%lu, FAIL=%lu)\n",
-                      (unsigned long)espNowOkCount, (unsigned long)espNowFailCount);
+        ++espNowOkCount;
     } else {
-        espNowFailCount++;
-        Serial.printf("[DEBUG] [ESP-NOW] Gui THAT BAI (OK=%lu, FAIL=%lu)\n",
-                      (unsigned long)espNowOkCount, (unsigned long)espNowFailCount);
+        ++espNowFailCount;
     }
 }
 
 bool initEspNow() {
     WiFi.mode(WIFI_STA);
     WiFi.disconnect();
-    esp_wifi_set_channel(ESPNOW_WIFI_CHANNEL, WIFI_SECOND_CHAN_NONE);
+    esp_err_t channelError = esp_wifi_set_channel(ESPNOW_WIFI_CHANNEL, WIFI_SECOND_CHAN_NONE);
+    if (channelError != ESP_OK) {
+        Serial.printf("[DEBUG] [ESP-NOW] Loi dat kenh: %s\n", esp_err_to_name(channelError));
+        return false;
+    }
 
     Serial.print("[DEBUG] [NODE A] STA MAC Address: ");
     Serial.println(WiFi.macAddress());
@@ -70,7 +73,10 @@ bool initEspNow() {
         return false;
     }
 
-    esp_now_register_send_cb(onEspNowSent);
+    if (esp_now_register_send_cb(onEspNowSent) != ESP_OK) {
+        Serial.println("[DEBUG] [ESP-NOW] Loi dang ky callback gui");
+        return false;
+    }
 
     esp_now_peer_info_t peerInfo = {};
     memcpy(peerInfo.peer_addr, NODE_B_MAC_ADDR, 6);
@@ -134,8 +140,12 @@ bool readModbusSensor(float &tempOut, float &humiOut) {
     humiOut = rawHumi / REG_SCALE_HUMI;
 
     modbusOkCount++;
-    Serial.printf("[DEBUG] [MODBUS] OK #%lu: Temp=%.2f C, Humi=%.2f %% (ERR=%lu)\n",
-                  (unsigned long)modbusOkCount, tempOut, humiOut, (unsigned long)modbusErrCount);
+    Serial.println("----------------------------------------");
+    Serial.printf("[DEBUG] [MODBUS] Doc OK #%lu\n", (unsigned long)modbusOkCount);
+    Serial.printf("Temp = %.2f C\n", tempOut);
+    Serial.printf("Humi = %.2f %%RH\n", humiOut);
+    Serial.printf("ERR  = %lu\n", (unsigned long)modbusErrCount);
+    Serial.println("----------------------------------------");
     return true;
 #endif
 }
@@ -150,7 +160,7 @@ void setup() {
         digitalWrite(RS485_DE_RE_PIN, LOW);
     }
 
-    RS485Serial.begin(MODBUS_BAUDRATE, SERIAL_8N1, RS485_RX_PIN, RS485_TX_PIN);
+    RS485Serial.begin(MODBUS_BAUDRATE, MODBUS_UART_FORMAT, RS485_RX_PIN, RS485_TX_PIN);
     modbusNode.begin(MODBUS_SLAVE_ID, RS485Serial);
     modbusNode.preTransmission(preTransmission);
     modbusNode.postTransmission(postTransmission);
@@ -158,7 +168,10 @@ void setup() {
     Serial.printf("[DEBUG] [MODBUS] UART1 RX=%d, TX=%d, DE/RE=%d, Baud=%d, SlaveID=%d\n",
                   RS485_RX_PIN, RS485_TX_PIN, RS485_DE_RE_PIN, MODBUS_BAUDRATE, MODBUS_SLAVE_ID);
 
-    initEspNow();
+    espNowReady = initEspNow();
+    if (!espNowReady) {
+        Serial.println("[DEBUG] [NODE A] Van doc Modbus khi ESP-NOW chua san sang");
+    }
     lastSendMs = millis() - TELEMETRY_INTERVAL_MS; // Gui ngay lan dau
 }
 
@@ -171,6 +184,8 @@ void loop() {
         float humi = 0.0f;
         bool valid = readModbusSensor(temp, humi);
 
+        if (!espNowReady) return;
+
         packetSeq++;
         SensorPacket pkt = {};
         pkt.seq = packetSeq;
@@ -179,11 +194,13 @@ void loop() {
         pkt.sensor_valid = valid;
 
         esp_err_t err = esp_now_send(NODE_B_MAC_ADDR, (uint8_t *)&pkt, sizeof(pkt));
-        Serial.printf("[DEBUG] [NODE A] Gui seq=%lu | valid=%s | T=%.2f | H=%.2f | esp_now_send=%s\n",
+        Serial.printf("[DEBUG] [NODE A] Gui seq=%lu | valid=%s | T=%.2f | H=%.2f | esp_now_send=%s | radio_ok=%lu | radio_fail=%lu\n",
                       (unsigned long)pkt.seq,
                       pkt.sensor_valid ? "true" : "false",
                       pkt.temperature,
                       pkt.humidity,
-                      (err == ESP_OK) ? "OK" : "ERR");
+                      esp_err_to_name(err),
+                      (unsigned long)espNowOkCount.load(),
+                      (unsigned long)espNowFailCount.load());
     }
 }

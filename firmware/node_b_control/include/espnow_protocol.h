@@ -9,3 +9,5 @@ typedef struct __attribute__((packed)) {
     float humidity;        // Do am (%)
     bool sensor_valid;     // true neu doc Modbus thanh cong
 } SensorPacket;
+
+static_assert(sizeof(SensorPacket) == 13, "Unexpected ESP-NOW packet size");
