@@ -63,12 +63,12 @@
         "debugMode": true,
         "configurationVersion": 0,
         "configuration": {
-          "scriptLang": "JS",
+          "scriptLang": "TBEL",
           "jsScript": "if (msg.temperature == null) {\n  return ['Ignore'];\n}\nvar temp = Number(msg.temperature);\nif (temp > 32) {\n  return ['HighTemp'];\n}\nif (temp <= 30) {\n  return ['NormalTemp'];\n}\nreturn ['Hysteresis'];",
           "tbelScript": "if (msg.temperature == null) {\n  return ['Ignore'];\n}\nif (msg.temperature > 32) {\n  return ['HighTemp'];\n}\nif (msg.temperature <= 30) {\n  return ['NormalTemp'];\n}\nreturn ['Hysteresis'];"
         },
         "additionalInfo": {
-          "description": ">32 C -> HighTemp; <=30 C -> NormalTemp; 30<T<=32 -> Hysteresis (giu nguyen)",
+          "description": "Tren 32 C ra HighTemp; tu 30 C tro xuong ra NormalTemp; 30 den 32 C giu nguyen Hysteresis",
           "layoutX": 570,
           "layoutY": 150
         }
@@ -86,7 +86,7 @@
           "propagateToTenant": false,
           "useMessageAlarmData": false,
           "overwriteAlarmDetails": false,
-          "scriptLang": "JS",
+          "scriptLang": "TBEL",
           "alarmDetailsBuildJs": "var details = {};\nif (metadata.prevAlarmDetails) {\n  details = JSON.parse(metadata.prevAlarmDetails);\n}\ndetails.temperature = msg.temperature;\ndetails.humidity = msg.humidity;\ndetails.threshold = 32;\nreturn details;",
           "alarmDetailsBuildTbel": "var details = {};\nif (metadata.prevAlarmDetails != null) {\n  details = JSON.parse(metadata.prevAlarmDetails);\n}\ndetails.temperature = msg.temperature;\ndetails.humidity = msg.humidity;\ndetails.threshold = 32;\nreturn details;"
         },
@@ -103,12 +103,12 @@
         "configurationVersion": 0,
         "configuration": {
           "alarmType": "High Temperature",
-          "scriptLang": "JS",
+          "scriptLang": "TBEL",
           "alarmDetailsBuildJs": "var details = {};\nif (metadata.prevAlarmDetails) {\n  details = JSON.parse(metadata.prevAlarmDetails);\n}\ndetails.clearedTemperature = msg.temperature;\ndetails.clearedThreshold = 30;\nreturn details;",
           "alarmDetailsBuildTbel": "var details = {};\nif (metadata.prevAlarmDetails != null) {\n  details = JSON.parse(metadata.prevAlarmDetails);\n}\ndetails.clearedTemperature = msg.temperature;\ndetails.clearedThreshold = 30;\nreturn details;"
         },
         "additionalInfo": {
-          "description": "CHI noi nhanh Cleared de tat LED khi T<=30 C (False KHONG noi)",
+          "description": "CHI noi nhanh Cleared de tat LED khi T tu 30 C tro xuong (False KHONG noi)",
           "layoutX": 850,
           "layoutY": 240
         }
@@ -119,7 +119,7 @@
         "debugMode": true,
         "configurationVersion": 0,
         "configuration": {
-          "scriptLang": "JS",
+          "scriptLang": "TBEL",
           "jsScript": "return {\n  msg: {\n    method: 'setCooling',\n    params: { state: true }\n  },\n  metadata: metadata,\n  msgType: 'RPC_CALL_FROM_SERVER_TO_DEVICE'\n};",
           "tbelScript": "return {\n  msg: {\n    method: 'setCooling',\n    params: { state: true }\n  },\n  metadata: metadata,\n  msgType: 'RPC_CALL_FROM_SERVER_TO_DEVICE'\n};"
         },
@@ -135,7 +135,7 @@
         "debugMode": true,
         "configurationVersion": 0,
         "configuration": {
-          "scriptLang": "JS",
+          "scriptLang": "TBEL",
           "jsScript": "return {\n  msg: {\n    method: 'setCooling',\n    params: { state: false }\n  },\n  metadata: metadata,\n  msgType: 'RPC_CALL_FROM_SERVER_TO_DEVICE'\n};",
           "tbelScript": "return {\n  msg: {\n    method: 'setCooling',\n    params: { state: false }\n  },\n  metadata: metadata,\n  msgType: 'RPC_CALL_FROM_SERVER_TO_DEVICE'\n};"
         },
@@ -165,9 +165,9 @@
         "debugMode": true,
         "configurationVersion": 0,
         "configuration": {
-          "scriptLang": "JS",
-          "jsScript": "return 'SmartRoom Auto RPC -> msg=' + JSON.stringify(msg) + ', metadata=' + JSON.stringify(metadata);",
-          "tbelScript": "return 'SmartRoom Auto RPC -> msg=' + JSON.stringify(msg) + ', metadata=' + JSON.stringify(metadata);"
+          "scriptLang": "TBEL",
+          "jsScript": "return 'SmartRoom Auto RPC - msg=' + JSON.stringify(msg) + ', metadata=' + JSON.stringify(metadata);",
+          "tbelScript": "return 'SmartRoom Auto RPC - msg=' + JSON.stringify(msg) + ', metadata=' + JSON.stringify(metadata);"
         },
         "additionalInfo": {
           "description": "Ghi log phan hoi RPC phuc vu minh chung T12",

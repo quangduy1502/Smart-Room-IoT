@@ -256,7 +256,7 @@
           "backgroundColor": "#ffffff",
           "color": "#1e293b",
           "settings": {
-            "alarmsTitle": "Canh bao nhiet do > 32°C",
+            "alarmsTitle": "Canh bao nhiet do vuot 32 do C",
             "enableSelection": true,
             "enableStatusFilter": true,
             "alarmStatusList": [
