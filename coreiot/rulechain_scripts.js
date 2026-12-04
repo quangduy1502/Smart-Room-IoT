@@ -72,7 +72,7 @@ function transformRpcCoolingOff(msg, metadata, msgType) {
 // --- 6. Node "Log ket qua RPC" (Log Node) ---
 function logRpcOutcome(msg, metadata, msgType) {
   return (
-    'SmartRoom Auto RPC -> msg=' +
+    'SmartRoom Auto RPC - msg=' +
     JSON.stringify(msg) +
     ', metadata=' +
     JSON.stringify(metadata)

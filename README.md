@@ -93,12 +93,17 @@ smart-room-iot/
 │   ├── node_a_sensor/           # Mã nguồn Node cảm biến: Giao tiếp Modbus RS485 & phát ESP-NOW
 │   └── node_b_control/          # Mã nguồn Node điều khiển: Nhận ESP-NOW, host Web SoftAP & USB Serial
 ├── gateway/
+│   ├── ai/                      # train_model.py, room_ai_model.joblib, metrics.json (AI cục bộ - T09)
 │   ├── simulator/               # mock_node_b.py: giả lập Node B 2 chiều phục vụ kiểm thử tích hợp sớm
+│   ├── templates/               # index.html: Giao diện Local Dashboard (T10) + AI (T09) + Giọng nói (N02)
+│   ├── tests/                   # Bộ kiểm thử tự động pytest (34 test: T08, T09, T10, N02)
 │   ├── main.py                  # Ứng dụng chính IoT Gateway (Cầu nối Serial <-> MQTT, RPC 2 chiều) - T08
-│   ├── state_manager.py         # Quản lý trạng thái tách biệt Node A / Node B / Cloud
+│   ├── state_manager.py         # Quản lý trạng thái tách biệt Node A / Node B / Cloud / AI
 │   ├── serial_bridge.py         # USB Serial JSON, chờ ACK theo request_id, tự kết nối lại
 │   ├── mqtt_client.py           # MQTT CoreIOT: telemetry, attributes, RPC request/response
-│   ├── app_flask.py             # Giao diện Local Dashboard trên máy tính (localhost:5000) - T10
+│   ├── ai_detector.py           # Suy luận AI thời gian thực (RandomForest, 4 lớp môi trường) - T09
+│   ├── voice_command.py         # Xử lý lệnh giọng nói tiếng Việt & phản hồi TTS - N02
+│   ├── app_flask.py             # Giao diện Local Dashboard trên máy tính (localhost:5000) - T10 & N02
 │   └── README.md                # Hướng dẫn cài đặt, chạy và kiểm thử Gateway
 ├── coreiot/                     # Tệp tin cấu hình Dashboard và kịch bản tự động hóa RuleChain (JSON)
 ├── docs/                        # Sơ đồ kết nối phần cứng, tài liệu kỹ thuật cảm biến và thiết kế
@@ -120,9 +125,9 @@ smart-room-iot/
   ```json
   {"type":"telemetry", "seq":12, "temperature":28.5, "humidity":65.2, "cooling_state":false}
   ```
-* **Từ Gateway gửi lên Cloud CoreIOT qua MQTT topic `v1/devices/me/telemetry`:**
+* **Từ Gateway gửi lên Cloud CoreIOT qua MQTT topic `v1/devices/me/telemetry` (đính kèm kết quả phân tích AI cục bộ T09):**
   ```json
-  {"temperature":28.5, "humidity":65.2, "cooling_state":false}
+  {"temperature":28.5, "humidity":65.2, "cooling_state":false, "ai_status":"COMFORTABLE", "ai_anomaly":false, "ai_confidence":99.2, "ai_heat_index":28.9}
   ```
 
 ### 5.2. Lệnh điều khiển & Xác nhận phản hồi (2-Way RPC)

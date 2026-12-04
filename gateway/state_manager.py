@@ -27,6 +27,8 @@ SOURCE_LABELS = {
     "coreiot": "CoreIOT",
     "node_b_event": "Web ESP32 / Node B",
     "node_b_telemetry": "Node B",
+    "ai": "AI Gateway (T09)",
+    "voice": "Giọng nói (N02)",
 }
 
 
@@ -62,6 +64,21 @@ class StateManager:
             "published": 0,
             "rpc_received": 0,
             "last_publish_at": None,
+        }
+        self.ai: dict[str, Any] = {
+            "enabled": False,
+            "model_name": None,
+            "model_accuracy": None,
+            "ai_status": None,
+            "ai_label_vi": None,
+            "ai_anomaly": False,
+            "ai_confidence": None,
+            "ai_heat_index": None,
+            "ai_temp_delta": None,
+            "ai_inference_ms": None,
+            "predictions": 0,
+            "anomalies": 0,
+            "last_updated": None,
         }
         self.history: deque[dict[str, Any]] = deque(maxlen=history_size)
         self.events: deque[dict[str, Any]] = deque(maxlen=50)
@@ -187,6 +204,45 @@ class StateManager:
         with self._lock:
             self.cloud["rpc_received"] += 1
 
+    # ------------------------------------------------------------------ AI (T09)
+    def set_ai_meta(self, enabled: bool, model_name: str | None = None,
+                    model_accuracy: float | None = None) -> None:
+        with self._lock:
+            self.ai["enabled"] = enabled
+            self.ai["model_name"] = model_name
+            self.ai["model_accuracy"] = model_accuracy
+
+    def update_ai(self, result: dict[str, Any]) -> bool:
+        """Cap nhat ket qua suy luan AI (T09). Tra ve True neu ai_status thay doi."""
+        now = time.time()
+        with self._lock:
+            prev_status = self.ai["ai_status"]
+            new_status = result.get("ai_status")
+            changed = prev_status != new_status
+            self.ai.update({
+                "enabled": True,
+                "ai_status": new_status,
+                "ai_label_vi": result.get("ai_label_vi"),
+                "ai_anomaly": bool(result.get("ai_anomaly", False)),
+                "ai_confidence": result.get("ai_confidence"),
+                "ai_heat_index": result.get("ai_heat_index"),
+                "ai_temp_delta": result.get("ai_temp_delta"),
+                "ai_inference_ms": result.get("ai_inference_ms"),
+                "model_name": result.get("model_name", self.ai["model_name"]),
+                "model_accuracy": result.get("model_accuracy", self.ai["model_accuracy"]),
+                "predictions": self.ai["predictions"] + 1,
+                "anomalies": self.ai["anomalies"] + (1 if result.get("ai_anomaly") else 0),
+                "last_updated": now,
+            })
+        if changed:
+            label = result.get("ai_label_vi") or new_status
+            conf = result.get("ai_confidence")
+            ms = result.get("ai_inference_ms")
+            tag = "BẤT THƯỜNG / " if result.get("ai_anomaly") else ""
+            self.add_event("ai", f"{tag}AI phân loại: {label} ({new_status}, tin cậy {conf}%, {ms} ms)")
+            self._notify("ai", self.snapshot())
+        return changed
+
     # ------------------------------------------------------------------ views
     def cooling_state(self) -> bool | None:
         with self._lock:
@@ -208,6 +264,7 @@ class StateManager:
                 "node_a": node_a,
                 "node_b": node_b,
                 "cloud": dict(self.cloud),
+                "ai": dict(self.ai),
             }
 
     def history_list(self, limit: int | None = None) -> list[dict[str, Any]]:

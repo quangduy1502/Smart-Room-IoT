@@ -29,6 +29,7 @@ if hasattr(sys.stdout, "reconfigure"):
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
+from ai_detector import RoomAIDetector  # noqa: E402
 from config import GatewayConfig, setup_logging  # noqa: E402
 from serial_bridge import SerialBridge  # noqa: E402
 from state_manager import StateManager  # noqa: E402
@@ -37,6 +38,7 @@ log = logging.getLogger("gw")
 log_a = logging.getLogger("gw.node_a")
 log_b = logging.getLogger("gw.node_b")
 log_cloud = logging.getLogger("gw.cloud")
+log_ai = logging.getLogger("gw.ai")
 
 VERSION = "1.0.0"
 
@@ -99,6 +101,12 @@ class Gateway:
     def __init__(self, cfg: GatewayConfig, enable_mqtt: bool = True) -> None:
         self.cfg = cfg
         self.state = StateManager(node_a_timeout_s=cfg.node_a_timeout_s)
+        self.ai = RoomAIDetector()
+        self.state.set_ai_meta(
+            enabled=self.ai.enabled,
+            model_name=self.ai.model_name,
+            model_accuracy=self.ai.accuracy,
+        )
         self.bridge = SerialBridge(
             cfg.serial_port,
             cfg.serial_baud,
@@ -127,6 +135,7 @@ class Gateway:
         self._stop = threading.Event()
         self._last_status: dict[str, bool] | None = None
         self._status_lock = threading.Lock()
+        self._control_lock = threading.Lock()
         # Nguon cua lenh dang cho ACK: event state_changed den truoc ACK se duoc gan dung nguon
         self._inflight_source: str | None = None
         self.last_control: dict[str, Any] | None = None   # lenh gan nhat (hien tren Web local)
@@ -190,6 +199,21 @@ class Gateway:
         cs = self.state.cooling_state()
         if cs is not None:
             payload["cooling_state"] = cs
+
+        ai_res = self.ai.predict(temp, humi)
+        if ai_res is not None:
+            self.state.update_ai(ai_res)
+            log_ai.info(
+                "T=%.2f H=%.2f dT=%+.2f HI=%.2f -> %s (anomaly=%s, conf=%.1f%%, %.2f ms)",
+                temp, humi, ai_res["ai_temp_delta"], ai_res["ai_heat_index"],
+                ai_res["ai_status"], ai_res["ai_anomaly"],
+                ai_res["ai_confidence"], ai_res["ai_inference_ms"],
+            )
+            payload["ai_status"] = ai_res["ai_status"]
+            payload["ai_anomaly"] = ai_res["ai_anomaly"]
+            payload["ai_confidence"] = ai_res["ai_confidence"]
+            payload["ai_heat_index"] = ai_res["ai_heat_index"]
+
         self._publish(payload)
 
     # ------------------------------------------------------------------ control (dung chung)
@@ -200,11 +224,12 @@ class Gateway:
         if not self.bridge.connected:
             result = {"ok": False, "error": "serial_offline", "request_id": None, "latency_ms": 0}
         else:
-            self._inflight_source = source
-            try:
-                result = self.bridge.send_set_cooling(target)
-            finally:
-                self._inflight_source = None
+            with self._control_lock:
+                self._inflight_source = source
+                try:
+                    result = self.bridge.send_set_cooling(target)
+                finally:
+                    self._inflight_source = None
 
         if result.get("ok") and "cooling_state" in result:
             changed = self.state.set_cooling_state(result["cooling_state"], source)
