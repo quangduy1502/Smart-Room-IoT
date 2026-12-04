@@ -90,8 +90,7 @@ def create_app(gateway: "Gateway") -> Flask:
             gateway.state.add_event("voice", f"Hỏi trạng thái: \"{text.strip()}\"")
             return jsonify({"ok": True, "intent": intent, "reply": reply})
 
-        reply = "Chưa hiểu lệnh. Hãy nói: bật làm mát, tắt làm mát, hoặc nhiệt độ hiện tại."
-        return jsonify({"ok": False, "intent": "unknown", "reply": reply})
+        return jsonify({"ok": False, "intent": "unknown", "reply": ""})
 
     return app
 

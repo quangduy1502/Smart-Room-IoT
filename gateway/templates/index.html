@@ -716,31 +716,49 @@ async function refreshEvents() {
 }
 
 /* ---------------- Giong noi & Am thanh (N02) ---------------- */
-let audioEnabled = true, recog = null, isListening = false, lastAlertState = false, sharedAudioCtx = null;
+let audioEnabled = true, recog = null, isListening = false, isSpeaking = false, lastAlertState = false, sharedAudioCtx = null;
 const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
 if (!SpeechRec) {
   $('voiceSupport').textContent = 'Trình duyệt không hỗ trợ Mic – dùng ô nhập lệnh';
   $('micBtn').disabled = true;
 }
 
+function stopMicNow() {
+  isListening = false;
+  $('micBtn').classList.remove('rec');
+  $('micLabel').textContent = 'Bấm để nói (Tiếng Việt)';
+  if (recog) {
+    recog.onresult = recog.onerror = recog.onend = null;
+    try { recog.abort(); } catch (e) {}
+    recog = null;
+  }
+}
+
 function toggleAudio() {
   audioEnabled = !audioEnabled;
   $('ttsBtn').classList.toggle('on', audioEnabled);
   $('ttsLabel').textContent = 'Loa & Cảnh báo: ' + (audioEnabled ? 'BẬT' : 'TẮT');
-  if (!audioEnabled && window.speechSynthesis) window.speechSynthesis.cancel();
+  if (!audioEnabled && window.speechSynthesis) {
+    window.speechSynthesis.cancel();
+    isSpeaking = false;
+  }
 }
 
 function speakVi(text) {
   if (!audioEnabled || !window.speechSynthesis || !text) return;
   try {
+    // Tat mic ngay truoc khi loa doc de tranh mic tu thu lai giong cua loa
+    stopMicNow();
     window.speechSynthesis.cancel();
     const u = new SpeechSynthesisUtterance(text);
     u.lang = 'vi-VN'; u.rate = 1.02;
     const voices = window.speechSynthesis.getVoices();
     const vi = voices.find((v) => /vi/i.test(v.lang));
     if (vi) u.voice = vi;
+    isSpeaking = true;
+    u.onend = u.onerror = () => { isSpeaking = false; };
     window.speechSynthesis.speak(u);
-  } catch (e) {}
+  } catch (e) { isSpeaking = false; }
 }
 
 function playAlertBeep() {
@@ -776,29 +794,41 @@ function checkAudioAlert(ai, temp) {
 
 function toggleMic() {
   if (!SpeechRec) return;
-  if (isListening && recog) { recog.stop(); return; }
-  recog = new SpeechRec();
-  recog.lang = 'vi-VN';
-  recog.interimResults = false;
-  recog.maxAlternatives = 1;
-  recog.onstart = () => {
+  if (isListening) { stopMicNow(); return; }
+  // Ngung loa dang doc (neu co) va huy phien mic cu de khong cong don lenh
+  if (window.speechSynthesis) { window.speechSynthesis.cancel(); isSpeaking = false; }
+  stopMicNow();
+  const r = new SpeechRec();
+  recog = r;
+  r.lang = 'vi-VN';
+  r.continuous = false;
+  r.interimResults = false;
+  r.maxAlternatives = 1;
+  r.onstart = () => {
     isListening = true;
     $('micBtn').classList.add('rec');
-    $('micLabel').textContent = 'Đang nghe... (nói ngay)';
+    $('micLabel').textContent = 'Đang nghe... (nói 1 lệnh)';
   };
-  recog.onresult = (e) => {
-    const transcript = e.results[0][0].transcript;
+  r.onresult = (e) => {
+    if (isSpeaking) return;
+    const lastIdx = e.results.length - 1;
+    const res = e.results[lastIdx];
+    if (!res.isFinal) return;
+    const transcript = res[0].transcript;
+    // Tat mic ngay lap tuc sau khi nhan tron 1 cau lenh de khong nghe lai tieng loa
+    stopMicNow();
     sendVoiceText(transcript);
   };
-  recog.onerror = (e) => {
-    toast('Lỗi Micro', 'Không nhận được giọng nói (' + e.error + ')', true);
+  r.onerror = (e) => {
+    stopMicNow();
+    if (e.error !== 'aborted') {
+      toast('Lỗi Micro', 'Không nhận được giọng nói (' + e.error + ')', true);
+    }
   };
-  recog.onend = () => {
-    isListening = false;
-    $('micBtn').classList.remove('rec');
-    $('micLabel').textContent = 'Bấm để nói (Tiếng Việt)';
+  r.onend = () => {
+    if (recog === r) stopMicNow();
   };
-  recog.start();
+  r.start();
 }
 
 async function sendVoiceText(text) {
@@ -814,8 +844,10 @@ async function sendVoiceText(text) {
     });
     const d = await r.json();
     $('voiceReply').textContent = d.reply || '--';
-    speakVi(d.reply);
-    toast(d.ok ? 'Lệnh giọng nói (N02)' : 'Chưa thực hiện được', d.reply || '', !d.ok);
+    if (d.reply) {
+      speakVi(d.reply);
+      toast(d.ok ? 'Lệnh giọng nói (N02)' : 'Chưa thực hiện được', d.reply, !d.ok);
+    }
     refreshStatus(); refreshEvents();
   } catch (e) {
     $('voiceReply').textContent = 'Không kết nối được Gateway';
