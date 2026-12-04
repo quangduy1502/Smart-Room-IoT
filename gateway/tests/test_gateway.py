@@ -186,3 +186,88 @@ def test_flask_api(mock_env):
     assert client.post("/api/control", json={"state": "yes"}).status_code == 400
     assert isinstance(client.get("/api/history").get_json(), list)
     assert client.get("/api/events").get_json()
+
+
+def test_ai_detector_classes():
+    """Kiem tra mo hinh AI cuc bo (T09) phan loai dung 4 trang thai moi truong."""
+    from ai_detector import RoomAIDetector
+
+    det = RoomAIDetector()
+    assert det.enabled is True
+
+    r_ok = det.predict(26.5, 52.0)
+    assert r_ok is not None
+    assert r_ok["ai_status"] == "COMFORTABLE" and r_ok["ai_anomaly"] is False
+
+    det.reset_history()
+    det.predict(29.8, 60.0)
+    r_warm = det.predict(30.2, 62.0)
+    assert r_warm["ai_status"] == "WARM_STUFFY" and r_warm["ai_anomaly"] is False
+
+    det.reset_history()
+    det.predict(34.0, 55.0)
+    r_hot = det.predict(34.5, 55.0)
+    assert r_hot["ai_status"] == "OVERHEAT" and r_hot["ai_anomaly"] is True
+
+    det.reset_history()
+    det.predict(27.0, 50.0)
+    r_anom = det.predict(33.5, 50.0)  # nhay dot bien +6.5 C
+    assert r_anom["ai_status"] == "ANOMALY" and r_anom["ai_anomaly"] is True
+
+
+def test_gateway_publishes_ai_telemetry(mock_env):
+    """Gateway phai chay AI T09 va dinh kem ai_status/ai_anomaly khi publish len CoreIOT."""
+    gw, _, _ = mock_env
+    published = []
+    gw._publish = lambda payload: published.append(payload)
+
+    gw._handle_telemetry({"type": "telemetry", "seq": 500, "temperature": 26.8, "humidity": 50.0, "cooling_state": False})
+    gw._handle_telemetry({"type": "telemetry", "seq": 501, "temperature": 35.0, "humidity": 50.0, "cooling_state": False})
+
+    assert len(published) == 2
+    assert published[0]["ai_status"] == "COMFORTABLE"
+    assert published[0]["ai_anomaly"] is False
+    assert "ai_confidence" in published[0] and "ai_heat_index" in published[0]
+    assert published[1]["ai_status"] == "ANOMALY"
+    assert published[1]["ai_anomaly"] is True
+
+    snap = gw.state.snapshot()
+    assert snap["ai"]["enabled"] is True
+    assert snap["ai"]["ai_status"] == "ANOMALY"
+    assert snap["ai"]["predictions"] >= 2
+    assert snap["ai"]["anomalies"] >= 1
+
+
+def test_voice_command_parser():
+    """Kiem tra bo phan tich lenh giong noi tieng Viet (N02)."""
+    from voice_command import parse_voice_command
+
+    assert parse_voice_command("Bật làm mát")["intent"] == "cooling_on"
+    assert parse_voice_command("mo dieu hoa giup toi")["intent"] == "cooling_on"
+    assert parse_voice_command("Tắt quạt đi")["intent"] == "cooling_off"
+    assert parse_voice_command("tat den led")["intent"] == "cooling_off"
+    assert parse_voice_command("Nhiệt độ hiện tại bao nhiêu?")["intent"] == "query_status"
+    assert parse_voice_command("Kiểm tra hệ thống đang bật hay tắt?")["intent"] == "query_status"
+    assert parse_voice_command("xin chào")["intent"] == "unknown"
+
+
+def test_flask_voice_api(mock_env):
+    """Kiem tra API /api/voice (N02) dieu khien Node B va hoi trang thai."""
+    gw, node, _ = mock_env
+    from app_flask import create_app
+
+    client = create_app(gw).test_client()
+    assert wait_for(lambda: client.get("/api/status").get_json()["node_a"]["received"] > 0)
+
+    r_on = client.post("/api/voice", json={"text": "Bật làm mát"})
+    assert r_on.status_code == 200 and r_on.get_json()["ok"] and node.cooling is True
+    assert gw.state.snapshot()["node_b"]["last_change_source"] == "voice"
+
+    r_q = client.post("/api/voice", json={"text": "Nhiệt độ phòng hiện tại bao nhiêu"})
+    assert r_q.status_code == 200 and r_q.get_json()["ok"]
+    assert "độ C" in r_q.get_json()["reply"]
+
+    r_off = client.post("/api/voice", json={"text": "Tắt làm mát"})
+    assert r_off.status_code == 200 and r_off.get_json()["ok"] and node.cooling is False
+
+    assert client.post("/api/voice", json={"text": ""}).status_code == 400

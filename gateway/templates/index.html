@@ -174,6 +174,33 @@
   .toast b { display: block; margin-bottom: 2px; }
   .toast span { color: var(--muted); font-size: .78rem; }
   @keyframes tin { from { transform: translateY(10px); opacity: 0; } }
+
+  /* ---------- Giong noi & Am thanh (N02) ---------- */
+  .vrow { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+  .mic-btn { display: inline-flex; align-items: center; gap: 8px; padding: 12px 18px; border-radius: 12px; cursor: pointer;
+             font-size: .92rem; font-weight: 700; border: 1px solid rgba(56,189,248,.45);
+             background: linear-gradient(135deg, rgba(14,165,233,.2), rgba(129,140,248,.2)); color: var(--text); font-family: inherit; }
+  .mic-btn:hover { border-color: var(--accent); }
+  .mic-btn.rec { background: linear-gradient(135deg, #f43f5e, #e11d48); border-color: transparent; color: #fff;
+                 box-shadow: 0 0 22px rgba(244,63,94,.5); animation: pulse 1.1s infinite; }
+  .vtoggle { display: inline-flex; align-items: center; gap: 6px; padding: 10px 14px; border-radius: 12px; cursor: pointer;
+             border: 1px solid var(--line); background: var(--bg2); color: var(--text); font-size: .82rem; font-weight: 600; font-family: inherit; }
+  .vtoggle.on { border-color: rgba(34,197,94,.5); color: var(--green); }
+  .vform { display: flex; gap: 8px; flex: 1; min-width: 240px; }
+  .vform input { flex: 1; padding: 10px 14px; border-radius: 12px; border: 1px solid var(--line); background: var(--bg2);
+                 color: var(--text); font-size: .86rem; font-family: inherit; outline: none; }
+  .vform input:focus { border-color: var(--accent); }
+  .vform button { padding: 10px 16px; border-radius: 12px; border: 1px solid var(--line); background: var(--card);
+                  color: var(--text); font-weight: 600; cursor: pointer; font-family: inherit; }
+  .vform button:hover { border-color: var(--accent); }
+  .vchips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+  .vchip { padding: 5px 12px; border-radius: 99px; border: 1px solid var(--line); background: var(--bg2); color: var(--muted);
+           font-size: .78rem; cursor: pointer; font-family: inherit; }
+  .vchip:hover { border-color: var(--accent); color: var(--text); }
+  .vout { margin-top: 12px; padding: 10px 14px; border-radius: 12px; background: var(--bg2); border: 1px solid var(--line);
+          font-size: .84rem; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; }
+  .vout span { color: var(--muted); }
+  .vout b { color: var(--text); }
   footer { grid-column: span 12; text-align: center; color: var(--dim); font-size: .74rem; }
 </style>
 </head>
@@ -196,6 +223,9 @@
   <symbol id="i-moon" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></symbol>
   <symbol id="i-net" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12.5a10 10 0 0 1 14 0M8.5 16a5 5 0 0 1 7 0"/><circle cx="12" cy="19.5" r=".6" fill="currentColor"/></g></symbol>
   <symbol id="i-alert" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3 2 20h20z" stroke-linejoin="round"/><path d="M12 10v4M12 17h.01"/></g></symbol>
+  <symbol id="i-ai" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a4 4 0 0 1 4 4v1a3 3 0 0 1 2 5.2A3.5 3.5 0 0 1 16 18h-1v2a2 2 0 0 1-6 0v-2H8a3.5 3.5 0 0 1-2-5.8A3 3 0 0 1 8 7V6a4 4 0 0 1 4-4z"/><path d="M9 12h6M12 9v6"/></g></symbol>
+  <symbol id="i-mic" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="11" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v5M8 22h8"/></g></symbol>
+  <symbol id="i-vol" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H2v6h4l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/></g></symbol>
 </svg>
 
 <header>
@@ -277,6 +307,61 @@
     </div>
   </section>
 
+  <!-- Phan tich AI cuc bo (T09) -->
+  <section class="card s12" id="aiCard">
+    <div class="ctitle"><svg width="16" height="16"><use href="#i-ai"/></svg>Phân tích AI cục bộ trên Gateway (T09)
+      <span class="right num" id="aiModel">--</span>
+    </div>
+    <div class="kpis" style="grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));">
+      <div class="kpi">
+        <div class="l">Trạng thái AI phát hiện</div>
+        <div class="v" style="margin-top:6px"><span class="chip na" id="aiBadge" style="margin-top:0;font-size:.86rem">Đang chờ dữ liệu</span></div>
+      </div>
+      <div class="kpi">
+        <div class="l">Độ tin cậy (Confidence)</div>
+        <div class="v num" id="aiConf">--</div>
+        <div class="bar"><i id="aiConfBar"></i></div>
+      </div>
+      <div class="kpi">
+        <div class="l">Heat Index / ΔT</div>
+        <div class="v num" id="aiHi">--</div>
+      </div>
+      <div class="kpi">
+        <div class="l">Suy luận / Bất thường</div>
+        <div class="v num" id="aiStat">--</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Dieu khien Giong noi & Canh bao Am thanh (N02) -->
+  <section class="card s12" id="voiceCard">
+    <div class="ctitle"><svg width="16" height="16"><use href="#i-mic"/></svg>Điều khiển Giọng nói &amp; Cảnh báo Âm thanh (N02)
+      <span class="right" id="voiceSupport">Web Speech API (vi-VN)</span>
+    </div>
+    <div class="vrow">
+      <button class="mic-btn" id="micBtn" onclick="toggleMic()">
+        <svg width="18" height="18"><use href="#i-mic"/></svg><span id="micLabel">Bấm để nói (Tiếng Việt)</span>
+      </button>
+      <button class="vtoggle on" id="ttsBtn" onclick="toggleAudio()" title="Bật/tắt loa đọc phản hồi và còi cảnh báo quá nhiệt">
+        <svg width="16" height="16"><use href="#i-vol"/></svg><span id="ttsLabel">Loa &amp; Cảnh báo: BẬT</span>
+      </button>
+      <form class="vform" onsubmit="event.preventDefault(); sendVoiceText($('voiceInput').value); $('voiceInput').value='';">
+        <input id="voiceInput" type="text" placeholder="Hoặc nhập lệnh nhanh: Bật làm mát / Nhiệt độ bao nhiêu...">
+        <button type="submit">Gửi</button>
+      </form>
+    </div>
+    <div class="vchips">
+      <button class="vchip" onclick="sendVoiceText('Bật làm mát')">🎤 "Bật làm mát"</button>
+      <button class="vchip" onclick="sendVoiceText('Tắt làm mát')">🎤 "Tắt làm mát"</button>
+      <button class="vchip" onclick="sendVoiceText('Nhiệt độ hiện tại bao nhiêu')">🎤 "Nhiệt độ hiện tại bao nhiêu?"</button>
+      <button class="vchip" onclick="playAlertBeep(); speakVi('Cảnh báo, nhiệt độ phòng vượt ngưỡng an toàn.');">🔔 Thử âm cảnh báo</button>
+    </div>
+    <div class="vout">
+      <div><span>Lệnh vừa nhận: </span><b id="voiceHeard">Chưa có lệnh</b></div>
+      <div><span>Phản hồi: </span><b id="voiceReply">Sẵn sàng nghe lệnh tiếng Việt</b></div>
+    </div>
+  </section>
+
   <!-- Bieu do -->
   <section class="card s8">
     <div class="ctitle"><svg width="16" height="16"><use href="#i-chart"/></svg>Lịch sử đo
@@ -333,6 +418,8 @@ const SRC = {
   node_b_telemetry: { name: 'Node B',     color: '#22c55e', icon: 'i-chip' },
   node_b:           { name: 'Node B',     color: '#22c55e', icon: 'i-chip' },
   node_a:           { name: 'Node A',     color: '#fb923c', icon: 'i-sensor' },
+  ai:               { name: 'AI (T09)',   color: '#a855f7', icon: 'i-ai' },
+  voice:            { name: 'Giọng nói',  color: '#ec4899', icon: 'i-mic' },
 };
 const srcOf = (k) => SRC[k] || { name: k, color: '#94a3b8', icon: 'i-list' };
 let busy = false, histN = 120, history = [];
@@ -465,6 +552,31 @@ async function refreshStatus() {
   const st = s.serial_stats || {};
   $('kJson').textContent = st.json || 0;
   $('kDbg').textContent = (st.debug || 0) + ' / ' + (st.invalid || 0);
+
+  // Phan tich AI cuc bo (T09)
+  const ai = s.ai || {};
+  $('aiModel').textContent = ai.enabled
+    ? `${ai.model_name || 'RandomForest'}${ai.model_accuracy ? ' · Acc ' + (ai.model_accuracy * 100).toFixed(1) + '%' : ''}`
+    : 'Chưa nạp mô hình AI';
+  const ab = $('aiBadge');
+  if (!ai.ai_status) {
+    ab.className = 'chip na'; ab.textContent = ai.enabled ? 'Đang chờ telemetry' : 'Tắt';
+  } else {
+    const cls = ai.ai_status === 'COMFORTABLE' ? 'ok' : ai.ai_status === 'WARM_STUFFY' ? 'warn' : 'hot';
+    ab.className = 'chip ' + cls;
+    ab.textContent = (ai.ai_anomaly ? '⚠ ' : '') + (ai.ai_label_vi || ai.ai_status) + ' (' + ai.ai_status + ')';
+  }
+  const conf = typeof ai.ai_confidence === 'number' ? ai.ai_confidence : null;
+  $('aiConf').innerHTML = conf == null ? '--' : conf.toFixed(1) + '<small> %</small>';
+  $('aiConfBar').style.width = (conf ?? 0) + '%';
+  $('aiConfBar').style.background = ai.ai_anomaly ? 'var(--red)' : 'var(--accent2)';
+  $('aiHi').innerHTML = typeof ai.ai_heat_index === 'number'
+    ? `${ai.ai_heat_index.toFixed(1)}<small> °C</small> · ${(ai.ai_temp_delta >= 0 ? '+' : '') + fmt(ai.ai_temp_delta)}<small>°</small>`
+    : '--';
+  $('aiStat').innerHTML = ai.predictions
+    ? `${fmt(ai.ai_inference_ms, 2)}<small> ms</small> · ${ai.anomalies || 0}/${ai.predictions}`
+    : '--';
+  checkAudioAlert(ai, t);
 
   // Canh bao
   const warn = [];
@@ -601,6 +713,114 @@ async function refreshEvents() {
       + `<span class="eico" style="background:${col}22;color:${col}"><svg width="15" height="15"><use href="#${bad ? 'i-alert' : s.icon}"/></svg></span>`
       + `<span class="esrc" style="color:${col}">${esc(s.name)}</span><span>${esc(e.text)}</span></li>`;
   }).join('') : '<li class="empty">Chưa có sự kiện</li>';
+}
+
+/* ---------------- Giong noi & Am thanh (N02) ---------------- */
+let audioEnabled = true, recog = null, isListening = false, lastAlertState = false, sharedAudioCtx = null;
+const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+if (!SpeechRec) {
+  $('voiceSupport').textContent = 'Trình duyệt không hỗ trợ Mic – dùng ô nhập lệnh';
+  $('micBtn').disabled = true;
+}
+
+function toggleAudio() {
+  audioEnabled = !audioEnabled;
+  $('ttsBtn').classList.toggle('on', audioEnabled);
+  $('ttsLabel').textContent = 'Loa & Cảnh báo: ' + (audioEnabled ? 'BẬT' : 'TẮT');
+  if (!audioEnabled && window.speechSynthesis) window.speechSynthesis.cancel();
+}
+
+function speakVi(text) {
+  if (!audioEnabled || !window.speechSynthesis || !text) return;
+  try {
+    window.speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = 'vi-VN'; u.rate = 1.02;
+    const voices = window.speechSynthesis.getVoices();
+    const vi = voices.find((v) => /vi/i.test(v.lang));
+    if (vi) u.voice = vi;
+    window.speechSynthesis.speak(u);
+  } catch (e) {}
+}
+
+function playAlertBeep() {
+  if (!audioEnabled) return;
+  try {
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) return;
+    if (!sharedAudioCtx || sharedAudioCtx.state === 'closed') sharedAudioCtx = new Ctx();
+    if (sharedAudioCtx.state === 'suspended') sharedAudioCtx.resume();
+    const ctx = sharedAudioCtx;
+    [0, 0.22].forEach((offset) => {
+      const osc = ctx.createOscillator(), gain = ctx.createGain();
+      osc.type = 'sine'; osc.frequency.value = 880;
+      gain.gain.setValueAtTime(0.18, ctx.currentTime + offset);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + offset + 0.16);
+      osc.connect(gain); gain.connect(ctx.destination);
+      osc.start(ctx.currentTime + offset); osc.stop(ctx.currentTime + offset + 0.17);
+    });
+  } catch (e) {}
+}
+
+function checkAudioAlert(ai, temp) {
+  const alertNow = Boolean((ai && ai.ai_anomaly) || (typeof temp === 'number' && temp > 32));
+  if (alertNow && !lastAlertState) {
+    playAlertBeep();
+    const msg = typeof temp === 'number'
+      ? `Cảnh báo! Nhiệt độ phòng đạt ${temp.toFixed(1)} độ C, hệ thống phát hiện ${(ai && ai.ai_label_vi) || 'quá nhiệt'}.`
+      : 'Cảnh báo! Hệ thống AI phát hiện môi trường phòng bất thường.';
+    speakVi(msg);
+  }
+  lastAlertState = alertNow;
+}
+
+function toggleMic() {
+  if (!SpeechRec) return;
+  if (isListening && recog) { recog.stop(); return; }
+  recog = new SpeechRec();
+  recog.lang = 'vi-VN';
+  recog.interimResults = false;
+  recog.maxAlternatives = 1;
+  recog.onstart = () => {
+    isListening = true;
+    $('micBtn').classList.add('rec');
+    $('micLabel').textContent = 'Đang nghe... (nói ngay)';
+  };
+  recog.onresult = (e) => {
+    const transcript = e.results[0][0].transcript;
+    sendVoiceText(transcript);
+  };
+  recog.onerror = (e) => {
+    toast('Lỗi Micro', 'Không nhận được giọng nói (' + e.error + ')', true);
+  };
+  recog.onend = () => {
+    isListening = false;
+    $('micBtn').classList.remove('rec');
+    $('micLabel').textContent = 'Bấm để nói (Tiếng Việt)';
+  };
+  recog.start();
+}
+
+async function sendVoiceText(text) {
+  const clean = (text || '').trim();
+  if (!clean) return;
+  $('voiceHeard').textContent = '"' + clean + '"';
+  $('voiceReply').textContent = 'Đang xử lý...';
+  try {
+    const r = await fetch('/api/voice', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ text: clean }),
+    });
+    const d = await r.json();
+    $('voiceReply').textContent = d.reply || '--';
+    speakVi(d.reply);
+    toast(d.ok ? 'Lệnh giọng nói (N02)' : 'Chưa thực hiện được', d.reply || '', !d.ok);
+    refreshStatus(); refreshEvents();
+  } catch (e) {
+    $('voiceReply').textContent = 'Không kết nối được Gateway';
+    toast('Lỗi giọng nói', 'Gateway không phản hồi', true);
+  }
 }
 
 tick(); setInterval(tick, 1000);

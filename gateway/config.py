@@ -43,7 +43,7 @@ class GatewayConfig:
     http_host: str = "127.0.0.1"
     http_port: int = 5000
     ack_timeout_s: float = 2.0
-    node_a_timeout_s: float = 15.0
+    node_a_timeout_s: float = 25.0
     serial_reconnect_s: float = 2.0
     log_dir: Path = DEFAULT_LOG_DIR
 
@@ -91,6 +91,7 @@ SOURCE_LOGGERS = {
     "node_b": "node_b.log",     # Trang thai dieu khien Node B: ACK, event, dong [DEBUG], ket noi USB
     "cloud": "cloud.log",       # MQTT CoreIOT: ket noi, publish, RPC request/response
     "local": "local_web.log",   # Thao tac tu giao dien Flask (T10)
+    "ai": "ai.log",             # Ket qua suy luan AI cuc bo tren Gateway (T09)
 }
 
 

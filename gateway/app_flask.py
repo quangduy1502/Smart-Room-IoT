@@ -19,6 +19,8 @@ from typing import TYPE_CHECKING, Any
 
 from flask import Flask, jsonify, render_template, request
 
+from voice_command import format_status_speech, parse_voice_command
+
 if TYPE_CHECKING:  # pragma: no cover
     from main import Gateway
 
@@ -45,7 +47,7 @@ def create_app(gateway: "Gateway") -> Flask:
 
     @app.get("/api/history")
     def api_history():
-        limit = request.args.get("limit", default=120, type=int)
+        limit = max(1, min(request.args.get("limit", default=120, type=int), 360))
         return jsonify(gateway.state.history_list(limit))
 
     @app.get("/api/events")
@@ -61,6 +63,35 @@ def create_app(gateway: "Gateway") -> Flask:
         log.info("Nguoi dung bam nut tren Web local: state=%s (IP %s)", state, request.remote_addr)
         result = gateway.set_cooling(state, "local_web")
         return jsonify(result), (200 if result.get("ok") else 503)
+
+    @app.post("/api/voice")
+    def api_voice():
+        body: Any = request.get_json(silent=True)
+        text = body.get("text") if isinstance(body, dict) else None
+        if not isinstance(text, str) or not text.strip():
+            return jsonify({"ok": False, "error": "empty_text", "reply": "Chưa nhận được nội dung giọng nói."}), 400
+
+        parsed = parse_voice_command(text)
+        intent = parsed["intent"]
+        log.info("Lenh giong noi (N02): %r -> intent=%s", text, intent)
+
+        if intent in ("cooling_on", "cooling_off"):
+            target = intent == "cooling_on"
+            res = gateway.set_cooling(target, "voice")
+            if res.get("ok"):
+                action_vi = "bật" if target else "tắt"
+                reply = f"Đã {action_vi} thiết bị làm mát thành công."
+                return jsonify({"ok": True, "intent": intent, "reply": reply, "control": res})
+            reply = "Không thể điều khiển thiết bị làm mát vì mất kết nối với Node B."
+            return jsonify({"ok": False, "intent": intent, "reply": reply, "control": res}), 503
+
+        if intent == "query_status":
+            reply = format_status_speech(gateway.state.snapshot())
+            gateway.state.add_event("voice", f"Hỏi trạng thái: \"{text.strip()}\"")
+            return jsonify({"ok": True, "intent": intent, "reply": reply})
+
+        reply = "Chưa hiểu lệnh. Hãy nói: bật làm mát, tắt làm mát, hoặc nhiệt độ hiện tại."
+        return jsonify({"ok": False, "intent": "unknown", "reply": reply})
 
     return app
 

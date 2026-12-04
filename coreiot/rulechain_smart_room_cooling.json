@@ -188,6 +188,11 @@
         "type": "Post attributes"
       },
       {
+        "fromIndex": 0,
+        "toIndex": 8,
+        "type": "RPC Request to Device"
+      },
+      {
         "fromIndex": 1,
         "toIndex": 3,
         "type": "Success"
