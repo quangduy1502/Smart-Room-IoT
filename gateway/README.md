@@ -1,6 +1,6 @@
 # IoT Gateway & Giao diện Local – Phần B (Dương Gia Huy)
 
-Phụ trách: **T08** (Gateway tập hợp dữ liệu, đẩy CoreIOT, nhận RPC 2 chiều), **T09** (AI cục bộ phân tích môi trường & phát hiện bất thường), **T10** (giao diện web trên laptop), **N02** (điều khiển giọng nói tiếng Việt & cảnh báo âm thanh), kèm giao diện HTML cho web nhúng Node B (**T07**, Thành viên A tích hợp).
+Phụ trách cốt lõi (Dương Gia Huy): **T08** (Gateway tập hợp dữ liệu, đẩy CoreIOT, nhận RPC 2 chiều), **T10** (giao diện web trên laptop), kèm giao diện HTML cho web nhúng Node B (**T07**, Thành viên A tích hợp). Mở rộng tích hợp vào Gateway (Bùi Quang Duy): **T09** (AI cục bộ phân tích môi trường & phát hiện bất thường) và **N02** (điều khiển giọng nói tiếng Việt & cảnh báo âm thanh).
 
 ```text
 Node B ──USB Serial JSON──► serial_bridge.py ──► state_manager.py ──► mqtt_client.py ──MQTT──► CoreIOT
